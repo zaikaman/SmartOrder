@@ -87,9 +87,8 @@ public class ReservationOrder {
     private OrderStatus status = OrderStatus.PENDING;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "payment_method", nullable = false, length = 20)
-    @Builder.Default
-    private PaymentMethod paymentMethod = PaymentMethod.VNPAY;
+    @Column(name = "payment_method", nullable = true, length = 20)
+    private PaymentMethod paymentMethod;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status", nullable = false, length = 20)

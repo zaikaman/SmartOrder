@@ -3,7 +3,6 @@ package com.restaurant.booking.controller;
 import com.restaurant.booking.dto.PaymentCallbackResultDto;
 import com.restaurant.booking.dto.VnPayCreatePaymentResponse;
 import com.restaurant.booking.entity.OrderStatus;
-import com.restaurant.booking.entity.PaymentMethod;
 import com.restaurant.booking.entity.PaymentStatus;
 import com.restaurant.booking.entity.ReservationOrder;
 import com.restaurant.booking.repository.ReservationOrderRepository;
@@ -72,7 +71,7 @@ class PaymentControllerTest {
                 .partySize(2)
                 .totalAmount(new BigDecimal("350000.00"))
                 .status(OrderStatus.PENDING)
-                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentMethod(null)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .build();
     }

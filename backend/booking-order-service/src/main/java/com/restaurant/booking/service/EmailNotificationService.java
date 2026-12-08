@@ -82,6 +82,9 @@ public class EmailNotificationService {
 
         String formattedTime = DATE_FORMATTER.format(order.getReservationTime());
         String formattedTotal = CURRENCY_FORMATTER.format(order.getTotalAmount());
+        String paymentMethodText = order.getPaymentMethod() != null
+                ? order.getPaymentMethod().name()
+                : "Thanh toán sau khi dùng bữa";
 
         return "<div style='font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #E5E7EB; border-radius: 12px; background: #FFFFFF;'>"
                 + "<div style='text-align: center; border-bottom: 2px solid #8B1E0F; padding-bottom: 16px;'>"
@@ -96,7 +99,7 @@ public class EmailNotificationService {
                 + "<p style='margin: 4px 0;'><strong>Bàn ăn:</strong> " + order.getTableNumber() + "</p>"
                 + "<p style='margin: 4px 0;'><strong>Thời gian dùng bữa:</strong> " + formattedTime + "</p>"
                 + "<p style='margin: 4px 0;'><strong>Số lượng khách:</strong> " + order.getPartySize() + " người</p>"
-                + "<p style='margin: 4px 0;'><strong>Phương thức thanh toán:</strong> " + order.getPaymentMethod().name() + "</p>"
+                + "<p style='margin: 4px 0;'><strong>Phương thức thanh toán:</strong> " + paymentMethodText + "</p>"
                 + "<p style='margin: 4px 0;'><strong>Tổng tiền dự kiến:</strong> <span style='color: #8B1E0F; font-weight: bold;'>" + formattedTotal + "</span></p>"
                 + (order.getNote() != null && !order.getNote().isBlank() ? "<p style='margin: 4px 0;'><strong>Ghi chú:</strong> " + order.getNote() + "</p>" : "")
                 + "</div>"

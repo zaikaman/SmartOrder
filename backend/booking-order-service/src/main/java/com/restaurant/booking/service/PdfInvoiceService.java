@@ -119,7 +119,7 @@ public class PdfInvoiceService {
             addInfoRow(infoTable, "Số điện thoại:", order.getCustomerPhone(), "Giờ đặt bàn:",
                     order.getReservationTime() != null ? TIME_FORMATTER.format(order.getReservationTime()) : "-", boldFont, normalFont);
             addInfoRow(infoTable, "Email:", order.getCustomerEmail(), "Phương thức TT:",
-                    order.getPaymentMethod() != null ? order.getPaymentMethod().name() : "VNPAY", boldFont, normalFont);
+                    order.getPaymentMethod() != null ? order.getPaymentMethod().name() : "Chưa xác định", boldFont, normalFont);
 
             String paymentStatusText = (order.getPaymentStatus() == PaymentStatus.PAID)
                     ? "ĐÃ THANH TOÁN" : "CHƯA THANH TOÁN";

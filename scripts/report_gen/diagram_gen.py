@@ -254,7 +254,7 @@ def generate_architecture_diagram(output_path="docs/report_assets/diagrams/micro
                                      edgecolor="#4F46E5", facecolor="#EEF2FF", linewidth=1.5)
     ax.add_patch(rect_db)
     ax.text(0.85, 1.90, "DATABASE PER SERVICE & REDIS CACHE", fontsize=8.4, fontweight='bold', color="#4338CA")
-    ax.text(0.85, 1.18, "- 3 DB Độc lập: auth_db / catalog_db / booking_db\n- Transactional Outbox: bảng realtime_outbox\n- Docker: MySQL 8.0 | Test: H2 | Cloud: TiDB SSL\n- Redis 7: Menu Cache (TTL + Fallback)", fontsize=7.0, color="#1E1B4B", va='center')
+    ax.text(0.85, 1.18, "- 3 DB Độc lập: auth_db / catalog_db / booking_db\n- Transactional Outbox: bảng realtime_outbox\n- Oracle Cloud VM: MySQL 8.0 | Kiểm thử: H2\n- Redis 7: Menu Cache (TTL + Fallback)", fontsize=7.0, color="#1E1B4B", va='center')
 
     rect_mq = patches.FancyBboxPatch((5.15, 0.35), 4.15, 1.85, boxstyle="round,pad=0.1,rounding_size=0.15",
                                      edgecolor="#DB2777", facecolor="#FDF2F8", linewidth=1.5)

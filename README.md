@@ -8,7 +8,7 @@ Giảng viên hướng dẫn **Thầy Nguyễn Thanh Phước** · Tháng 12 nă
 
 SmartOrder kết nối khách hàng, nhân viên phục vụ, bếp và quản lý trên cùng một hệ thống. Khách có thể đặt bàn trước hoặc mở thực đơn bằng mã QR tại bàn. Khi đơn được gửi, nhân viên tiếp nhận trên màn hình bếp, cập nhật tiến độ và theo dõi trạng thái thanh toán. Quản lý dùng dữ liệu đơn hàng để xem doanh thu và các món bán chạy.
 
-**[Mở SmartOrder trên production](http://129.221.213.52:5173/)**
+**[Mở SmartOrder trên production](https://bepviet-order.duckdns.org/)**
 
 [Khởi chạy](#khởi-chạy) · [Kịch bản demo](#kịch-bản-demo) · [Kiến trúc hệ thống](#kiến-trúc-hệ-thống) · [Kiểm thử và triển khai](#kiểm-thử-và-triển-khai) · [Tài liệu đồ án](#tài-liệu-đồ-án)
 
@@ -74,14 +74,13 @@ Các địa chỉ dùng chung cho hai cách chạy là [giao diện trên cổng
 
 | Tích hợp | Biến môi trường |
 | --- | --- |
-| MySQL hoặc TiDB ngoài Compose | `AUTH_DB_*`, `CATALOG_DB_*`, `BOOKING_DB_*` cho các cấu hình JDBC riêng |
+| MySQL riêng khi chạy bằng npm | `AUTH_DB_*`, `CATALOG_DB_*`, `BOOKING_DB_*` cho các cấu hình JDBC riêng |
 | Tạo quản trị viên | `APP_BOOTSTRAP_ADMIN_USERNAME`, `APP_BOOTSTRAP_ADMIN_EMAIL`, `APP_BOOTSTRAP_ADMIN_PASSWORD` |
 | Đăng nhập Google | `GOOGLE_CLIENT_ID` ở Auth và `VITE_GOOGLE_CLIENT_ID` khi dựng frontend |
 | VNPAY Sandbox | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` |
 | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 | Gmail SMTP | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` |
 | Gợi ý món bằng Gemini | `GEMINI_BASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
-| Frontend triển khai riêng | `VITE_API_GATEWAY_URL` trỏ tới Gateway và kết thúc bằng `/api/v1`. Có thể đặt `VITE_REALTIME_URL` khi WebSocket dùng địa chỉ riêng. |
 
 Xem chú thích của từng biến trong [tệp cấu hình mẫu](.env.example). Với Docker Compose, đối chiếu biến được truyền vào container hoặc lúc dựng frontend trong [cấu hình Compose](docker-compose.yml) và [Dockerfile của frontend](frontend/Dockerfile).
 
@@ -95,7 +94,7 @@ Xem chú thích của từng biến trong [tệp cấu hình mẫu](.env.example
 4. **Bếp và thu ngân.** Chuyển đơn sang **Bắt đầu nấu** và **Đã phục vụ xong**. Khách có thể thanh toán qua VNPAY Sandbox đã cấu hình, hoặc nhân viên thu tiền mặt. Sau đó khách mở hóa đơn tại `/my-orders`.
 5. **Quản trị viên.** Chọn khoảng ngày tại `/admin/stats` để xem doanh thu theo thời điểm thanh toán và các món bán chạy.
 
-Bộ dữ liệu đi kèm báo cáo gồm **22 món, 10 bàn, 5 tài khoản và 25 đơn mẫu**. Để có lịch sử đơn phục vụ demo thống kê, dùng [hướng dẫn nạp dữ liệu trình diễn](docs/report-demo-data.md) cho MySQL hoặc TiDB. [Tệp dữ liệu SQL](data.sql) lưu bộ dữ liệu minh họa của đồ án.
+Bộ dữ liệu đi kèm báo cáo gồm **22 món, 10 bàn, 5 tài khoản và 25 đơn mẫu**. Để có lịch sử đơn phục vụ demo thống kê, dùng [hướng dẫn nạp dữ liệu trình diễn](docs/report-demo-data.md) cho MySQL. [Tệp dữ liệu SQL](data.sql) lưu bộ dữ liệu minh họa của đồ án.
 
 Ảnh từ báo cáo gồm [màn hình bếp KDS](docs/report_assets/ui_screens/hinh_06_staff_kds.png), [quản lý bàn và mã QR](docs/report_assets/ui_screens/hinh_05_admin_tables.png) và [thống kê doanh thu](docs/report_assets/ui_screens/hinh_08_admin_stats.png).
 
@@ -142,6 +141,8 @@ sequenceDiagram
 ```
 
 ## Kiểm thử và triển khai
+
+Production chạy trọn bộ trên **Oracle Cloud VM** bằng Docker Compose. Nginx phục vụ frontend và chuyển tiếp REST, WebSocket đến API Gateway. MySQL 8.0 trên VM lưu ba cơ sở dữ liệu `auth_db`, `catalog_db` và `booking_db` trong volume `mysql_data`. [Hướng dẫn triển khai production](specs/001-qr-table-ordering/quickstart.md#7-triển-khai-production-trên-oracle-cloud-vm)
 
 | Lệnh | Phạm vi |
 | --- | --- |

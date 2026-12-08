@@ -221,7 +221,7 @@ def build_slides(output_path="Bao_cao_SmartOrder.pptx"):
     flow_boxes = [
         (0.80, 3.30, "FRONTEND SPA (React 19 + TS)\nAxios gắn JWT Bearer Token tới 3 cổng", C_WHITE),
         (4.62, 4.10, "3 SPRING BOOT 3 MICROSERVICES\nLiên kết bằng JWT HS256 & RestClient nội bộ", C_PEACH),
-        (9.24, 3.29, "DỮ LIỆU & TÍCH HỢP NGOÀI\nH2 / TiDB SSL • VNPAY • Cloudinary • Gemini • Mail", C_SAGE)
+        (9.24, 3.29, "DỮ LIỆU & TÍCH HỢP NGOÀI\nMySQL / H2 • VNPAY • Cloudinary • Gemini • Mail", C_SAGE)
     ]
     for bx, bw, btxt, bcol in flow_boxes:
         add_shadow_card(s3, bx, 2.04, bw, 0.66, bcol, line_pt=1.6, radius=0.14, offset=0.05)

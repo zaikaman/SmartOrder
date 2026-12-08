@@ -72,7 +72,7 @@ class VnPayServiceTest {
                 .partySize(4)
                 .totalAmount(new BigDecimal("250000.00"))
                 .status(OrderStatus.SERVED)
-                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentMethod(null)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .items(new ArrayList<>())
                 .build();
@@ -96,6 +96,8 @@ class VnPayServiceTest {
 
         verify(orderRepository).save(mockOrder);
         assertThat(mockOrder.getVnpTxnRef()).isNotNull();
+        assertThat(mockOrder.getPaymentMethod()).isNull();
+        assertThat(mockOrder.getPaymentStatus()).isEqualTo(PaymentStatus.UNPAID);
     }
 
     @Test
@@ -202,6 +204,7 @@ class VnPayServiceTest {
         assertThat(result.getOrderId()).isEqualTo(1L);
         assertThat(result.getOrderCode()).isEqualTo("BV2026101401");
         assertThat(mockOrder.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(mockOrder.getPaymentMethod()).isEqualTo(PaymentMethod.VNPAY);
         assertThat(mockOrder.getStatus()).isEqualTo(OrderStatus.COMPLETED);
         assertThat(mockOrder.getVnpTransactionNo()).isEqualTo("14859234");
         assertThat(mockOrder.getPaidAt()).isEqualTo(Instant.parse("2026-12-01T17:30:00Z"));
@@ -211,10 +214,11 @@ class VnPayServiceTest {
     }
 
     @Test
-    @DisplayName("Callback VNPAY số tiền nhỏ hơn tổng đơn báo lỗi và không cập nhật PAID")
+    @DisplayName("Callback VNPAY số tiền nhỏ hơn tổng đơn báo lỗi, xóa hạn chờ và không cập nhật PAID")
     void testProcessPaymentReturnAmountMismatchFails() {
         String txnRef = "BV2026101401_99999";
         mockOrder.setVnpTxnRef(txnRef);
+        mockOrder.setPaymentExpiresAt(Instant.now().plusSeconds(600));
 
         Map<String, String> params = new HashMap<>();
         params.put("vnp_Amount", "100"); // 1 VND thay vì 250.000 VND
@@ -246,6 +250,8 @@ class VnPayServiceTest {
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getMessage()).contains("không khớp");
         assertThat(mockOrder.getPaymentStatus()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(mockOrder.getPaymentMethod()).isNull();
+        assertThat(mockOrder.getPaymentExpiresAt()).isNull();
         verify(catalogTableClient, never()).updateTableStatus(anyLong(), eq("AVAILABLE"));
     }
 
@@ -284,7 +290,113 @@ class VnPayServiceTest {
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getMessage()).contains("không khớp");
         assertThat(mockOrder.getPaymentStatus()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(mockOrder.getPaymentMethod()).isNull();
+        assertThat(mockOrder.getPaymentExpiresAt()).isNull();
         verify(catalogTableClient, never()).updateTableStatus(anyLong(), eq("AVAILABLE"));
+    }
+
+    @Test
+    @DisplayName("Giao dịch VNPAY thất bại (ví dụ mã 24) giữ paymentMethod trống (null)")
+    void testProcessPaymentReturnFailureLeavesPaymentMethodNull() {
+        String txnRef = "BV2026101401_FAIL24";
+        mockOrder.setVnpTxnRef(txnRef);
+
+        Map<String, String> params = new HashMap<>();
+        params.put("vnp_Amount", "25000000");
+        params.put("vnp_ResponseCode", "24");
+        params.put("vnp_TransactionStatus", "02");
+        params.put("vnp_TmnCode", "DEMOV210");
+        params.put("vnp_TxnRef", txnRef);
+        params.put("vnp_SecureHash", signParams(params));
+
+        when(orderRepository.findByVnpTxnRef(txnRef)).thenReturn(Optional.of(mockOrder));
+        when(orderRepository.save(any(ReservationOrder.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentCallbackResultDto result = vnPayService.processPaymentReturn(params);
+
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(mockOrder.getPaymentStatus()).isEqualTo(PaymentStatus.FAILED);
+        assertThat(mockOrder.getPaymentMethod()).isNull();
+        assertThat(mockOrder.getStatus()).isEqualTo(OrderStatus.SERVED);
+        verify(catalogTableClient, never()).updateTableStatus(anyLong(), eq("AVAILABLE"));
+    }
+
+    @Test
+    @DisplayName("Callback thành công gửi lại chỉ ghi nhận một lần (idempotent)")
+    void testProcessPaymentReturnIdempotentWhenSuccessRepeated() {
+        String txnRef = "BV2026101401_IDEM1";
+        Instant paidAt = Instant.parse("2026-12-01T17:30:00Z");
+        mockOrder.setVnpTxnRef(txnRef);
+        mockOrder.setPaymentStatus(PaymentStatus.PAID);
+        mockOrder.setPaymentMethod(PaymentMethod.VNPAY);
+        mockOrder.setVnpTransactionNo("14859234");
+        mockOrder.setPaidAt(paidAt);
+        mockOrder.setStatus(OrderStatus.COMPLETED);
+
+        Map<String, String> params = new HashMap<>();
+        params.put("vnp_Amount", "25000000");
+        params.put("vnp_ResponseCode", "00");
+        params.put("vnp_TransactionStatus", "00");
+        params.put("vnp_TmnCode", "DEMOV210");
+        params.put("vnp_TransactionNo", "14859234");
+        params.put("vnp_PayDate", "20261202003000");
+        params.put("vnp_TxnRef", txnRef);
+        params.put("vnp_SecureHash", signParams(params));
+
+        when(orderRepository.findByVnpTxnRef(txnRef)).thenReturn(Optional.of(mockOrder));
+
+        PaymentCallbackResultDto result = vnPayService.processPaymentReturn(params);
+
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getIpnCode()).isEqualTo("02");
+        assertThat(mockOrder.getPaymentMethod()).isEqualTo(PaymentMethod.VNPAY);
+        assertThat(mockOrder.getPaidAt()).isEqualTo(paidAt);
+        verify(orderRepository, never()).save(any());
+        verify(catalogTableClient, never()).updateTableStatus(anyLong(), anyString());
+        verify(events, never()).publishEvent(any());
+    }
+
+    @Test
+    @DisplayName("Đơn đã thu tiền mặt không bị ghi đè khi callback VNPAY đến muộn")
+    void testProcessPaymentReturnAfterCashPaidDoesNotOverwriteCash() {
+        String txnRef = "BV2026101401_CASH";
+        mockOrder.setVnpTxnRef(txnRef);
+        mockOrder.setPaymentStatus(PaymentStatus.PAID);
+        mockOrder.setPaymentMethod(PaymentMethod.CASH);
+        mockOrder.setStatus(OrderStatus.COMPLETED);
+
+        Map<String, String> params = new HashMap<>();
+        params.put("vnp_Amount", "25000000");
+        params.put("vnp_ResponseCode", "00");
+        params.put("vnp_TransactionStatus", "00");
+        params.put("vnp_TmnCode", "DEMOV210");
+        params.put("vnp_TransactionNo", "14859999");
+        params.put("vnp_TxnRef", txnRef);
+        params.put("vnp_SecureHash", signParams(params));
+
+        when(orderRepository.findByVnpTxnRef(txnRef)).thenReturn(Optional.of(mockOrder));
+
+        PaymentCallbackResultDto result = vnPayService.processPaymentReturn(params);
+
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(result.getIpnCode()).isEqualTo("99");
+        assertThat(mockOrder.getPaymentMethod()).isEqualTo(PaymentMethod.CASH);
+        verify(orderRepository, never()).save(any());
+    }
+
+    private String signParams(Map<String, String> params) {
+        List<String> keys = new ArrayList<>(params.keySet());
+        Collections.sort(keys);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < keys.size(); i++) {
+            String k = keys.get(i);
+            String v = params.get(k);
+            sb.append(URLEncoder.encode(k, StandardCharsets.US_ASCII))
+              .append('=')
+              .append(URLEncoder.encode(v, StandardCharsets.US_ASCII));
+            if (i < keys.size() - 1) sb.append('&');
+        }
+        return vnPayService.hmacSHA512(secretKey, sb.toString());
     }
 
     @Test

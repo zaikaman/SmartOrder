@@ -55,19 +55,14 @@
 
 ---
 
-## 4. Cơ sở Dữ liệu (Aiven MySQL Cloud & Local/Test)
+## 4. Cơ sở dữ liệu
 
-- **Decision**:
-  - Sử dụng **MySQL 8.x** (tương thích 100% với **Aiven MySQL Free Tier** trên Cloud và MySQL cục bộ). Có thể dùng chung 1 Aiven MySQL instance với các bảng có tiền tố rõ ràng hoặc 3 schema logic cho 3 service để tiết kiệm hạn mức kết nối Free Tier.
-  - Sử dụng **H2 Database (chế độ MySQL compatibility)** cho toàn bộ bộ kiểm thử tự động (`mvnw test`) để đảm bảo tính cô lập và tốc độ thực thi nhanh.
-- **Rationale**:
-  - Aiven cung cấp 1 MySQL instance miễn phí; việc hỗ trợ cấu hình kết nối qua `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` giúp cả 3 service kết nối mượt mà lên Aiven MySQL mà không tốn chi phí.
+- Production dùng một container MySQL 8.0 trên Oracle Cloud VM, với ba cơ sở dữ liệu riêng cho Auth, Catalog và Booking. Docker Compose gắn volume `mysql_data` để giữ dữ liệu qua các lần cập nhật container.
+- Bộ kiểm thử tự động dùng H2 ở chế độ tương thích MySQL để cô lập dữ liệu kiểm thử.
 
 ---
 
-## 5. Phương án Đóng gói & Triển khai Đám mây (Cloud Deployment)
+## 5. Đóng gói và triển khai production
 
-- **Decision**:
-  - **Frontend (`frontend/`)**: Tích hợp cấu hình `vercel.json` và biến môi trường `VITE_AUTH_API_URL`, `VITE_CATALOG_API_URL`, `VITE_ORDER_API_URL` để triển khai 1-click lên **Vercel** hoặc **Netlify**.
-  - **Backend (`backend/`)**: Cung cấp cấu hình triển khai lên **Heroku** (hỗ trợ cả Heroku Java Maven Buildpack thông qua `Procfile` lẫn Heroku Container Registry qua `Dockerfile` độc lập cho từng service: `auth-user-service`, `catalog-table-service`, `booking-order-service`), đồng thời hỗ trợ `docker-compose.yml` để chạy thử cục bộ.
-  - **Database**: Sử dụng Aiven MySQL Cloud (hoặc Heroku Data / JawsDB MySQL) kết nối qua biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
+- GitHub Actions kiểm thử và triển khai toàn bộ hệ thống lên Oracle Cloud VM bằng Docker Compose khi đẩy lên `main`.
+- Nginx phục vụ frontend và chuyển tiếp REST, WebSocket đến API Gateway. Eureka, các dịch vụ nghiệp vụ, MySQL, Redis và RabbitMQ chạy trên cùng VM.

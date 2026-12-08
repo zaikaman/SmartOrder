@@ -1,9 +1,12 @@
 # Báo cáo kiểm thử QA — Smart Order Bếp Việt
 
 **Ngày kiểm tra:** 10/11/2026  
-**Website:** https://smart-order-psi-ecru.vercel.app/  
+**Môi trường:** Bản triển khai web và API trước khi chuyển sang Oracle Cloud VM.
+
 **Nhánh:** `main`  
 **Kết luận:** Chưa đạt trạng thái có thể đảm bảo toàn bộ chức năng hoạt động an toàn. Có lỗi nghiêm trọng về tài khoản ADMIN, các lỗi nghiệp vụ đặt bàn/gọi món đã tái hiện trên môi trường H2 cô lập và CORS quá rộng trên cả ba service production.
+
+Các kết quả bên dưới ghi nhận bản triển khai ngày 10/11/2026. Xem [hướng dẫn triển khai](../README.md#kiểm-thử-và-triển-khai) để biết kiến trúc production hiện tại.
 
 ## Phạm vi và cách kiểm tra
 
@@ -27,7 +30,7 @@
 | Source code có tổ chức | Maven multi-module, ba service, frontend React, tests và cấu hình deploy riêng. | Có về cấu trúc; còn lỗi bảo mật/nghiệp vụ |
 | Điểm cộng: microservices | Auth, catalog/table, booking/order triển khai thành ba service. | Có |
 | Điểm cộng: AI | Tích hợp mô hình AI bên ngoài (Google GenAI / OpenAI format) qua cấu hình GEMINI_BASE_URL, GEMINI_MODEL, GEMINI_API_KEY. Bổ sung cơ chế Strict Budget Guard và bộ lọc chống trùng món tuyệt đối. | Đạt; đã khắc phục lỗi vượt ngân sách và lặp món |
-| Điểm cộng: cloud/internet | Frontend trên Vercel; API trên Heroku. Website và các API chính phản hồi tại thời điểm kiểm tra. | Có triển khai; chưa chứng minh độ sẵn sàng/khả năng vận hành lâu dài |
+| Điểm cộng: cloud/internet | Frontend và API được triển khai trên các dịch vụ lưu trữ riêng. Website và các API chính phản hồi tại thời điểm kiểm tra. | Có triển khai; chưa chứng minh độ sẵn sàng/khả năng vận hành lâu dài |
 
 ## Lỗi và rủi ro
 
@@ -96,7 +99,7 @@ Trạng thái xử lý: Đã khắc phục triệt để trong `VnPayService.pro
 
 ### P2 — CORS cho phép mọi origin cùng credentials trên cả ba service
 
-Kiểm tra preflight production với Origin: https://attacker.invalid cho cả Auth, Catalog và Booking đều trả HTTP 200, Access-Control-Allow-Origin phản chiếu https://attacker.invalid và Access-Control-Allow-Credentials=true; origin Vercel hợp lệ cũng được chấp nhận. Mã nguồn cả ba SecurityConfig đặt allowedOriginPatterns thành * và bật credentials. Đây là cấu hình quá rộng, có thể cho phép trang bên thứ ba đọc phản hồi request có thông tin xác thực dạng cookie/credential tự gửi. Hiện frontend gắn JWT từ localStorage vào header Bearer, nên phép thử này chưa chứng minh trang ngoài lấy được JWT hay đọc dữ liệu được bảo vệ.
+Kiểm tra preflight production với Origin: https://attacker.invalid cho cả Auth, Catalog và Booking đều trả HTTP 200, Access-Control-Allow-Origin phản chiếu https://attacker.invalid và Access-Control-Allow-Credentials=true; origin của frontend hợp lệ cũng được chấp nhận. Mã nguồn cả ba SecurityConfig đặt allowedOriginPatterns thành * và bật credentials. Đây là cấu hình quá rộng, có thể cho phép trang bên thứ ba đọc phản hồi request có thông tin xác thực dạng cookie/credential tự gửi. Hiện frontend gắn JWT từ localStorage vào header Bearer, nên phép thử này chưa chứng minh trang ngoài lấy được JWT hay đọc dữ liệu được bảo vệ.
 
 Hành động cần thiết: giới hạn CORS vào các origin frontend được tin cậy; chỉ bật credentials nếu thực sự cần thiết.
 ### P2 — Đăng nhập tài khoản khóa trả HTTP 500
@@ -112,9 +115,9 @@ Trên H2, đăng nhập tài khoản đã bị ADMIN khóa trả lỗi máy ch�
 
 ## Các kiểm tra đạt
 
-- Kiểm tra production ngày 10/11/2026: Catalog /api/v1/menu, /api/v1/tables, /api/v1/menu/categories, /api/v1/menu/1, /api/v1/tables/number/T01, ảnh QR T01 và bộ lọc status=AVAILABLE đều trả HTTP 200; ID món 999999 trả HTTP 404. Menu trả 22 món, bàn trả 10 bàn. API lịch sử khách, API danh sách đơn nhân viên, doanh thu ADMIN và /users/me không có token đều trả HTTP 403. CORS preflight với origin Vercel và https://attacker.invalid đều trả HTTP 200 trên cả ba service; phản hồi phản chiếu origin tùy ý kèm Access-Control-Allow-Credentials: true.
+- Kiểm tra production ngày 10/11/2026: Catalog /api/v1/menu, /api/v1/tables, /api/v1/menu/categories, /api/v1/menu/1, /api/v1/tables/number/T01, ảnh QR T01 và bộ lọc status=AVAILABLE đều trả HTTP 200; ID món 999999 trả HTTP 404. Menu trả 22 món, bàn trả 10 bàn. API lịch sử khách, API danh sách đơn nhân viên, doanh thu ADMIN và /users/me không có token đều trả HTTP 403. CORS preflight với origin của frontend và https://attacker.invalid đều trả HTTP 200 trên cả ba service; phản hồi phản chiếu origin tùy ý kèm Access-Control-Allow-Credentials: true.
 - Website production trả HTTP 200; public API trả 22 món, 10 bàn; QR bàn trả `image/png`.
-- CORS preflight từ origin Vercel thành công trên cả ba service. Kiểm tra API production bổ sung: login STAFF/CUSTOMER trả HTTP 200 với role phù hợp; staff đọc được 1 đơn (HTTP 200), customer đọc được danh sách của mình (HTTP 200, 0 đơn); customer gọi API danh sách đơn nhân viên bị HTTP 403; staff gọi thống kê ADMIN bị HTTP 403. Tìm kiếm từ khóa “canh” trả 4 món, danh mục trả 5 loại; bàn AVAILABLE trả đủ 10 bàn.
+- CORS preflight từ origin của frontend thành công trên cả ba service. Kiểm tra API production bổ sung: login STAFF/CUSTOMER trả HTTP 200 với role phù hợp; staff đọc được 1 đơn (HTTP 200), customer đọc được danh sách của mình (HTTP 200, 0 đơn); customer gọi API danh sách đơn nhân viên bị HTTP 403; staff gọi thống kê ADMIN bị HTTP 403. Tìm kiếm từ khóa “canh” trả 4 món, danh mục trả 5 loại; bàn AVAILABLE trả đủ 10 bàn.
 - Production: khách bị chặn API nhân viên; nhân viên đọc được danh sách đơn nhưng bị chặn API thống kê ADMIN; ADMIN đọc được thống kê/người dùng.
 - Callback VNPay production với chữ ký sai trả HTTP 200 và `success=false`. Cloudinary Admin API chấp nhận cấu hình `.env` ở yêu cầu GET chỉ đọc.
 - Trình duyệt production: menu tải đủ 22 món; lọc danh mục và tăng/giảm số lượng giỏ hàng hoạt động. Sơ đồ bàn tải đủ 10 bàn; lọc tầng và mở modal QR T01 hoạt động. Trang QR T01 hiển thị bàn, trạng thái, thực đơn và giỏ món. Mã bàn sai hiển thị thông báo “Bàn ăn không tồn tại”.
@@ -128,7 +131,7 @@ Trên H2, đăng nhập tài khoản đã bị ADMIN khóa trả lỗi máy ch�
 - Đã hoàn tất một giao dịch VNPay Sandbox trên đơn H2 45.000₫: tạo URL bằng cấu hình `.env`, xác minh HMAC-SHA512 độc lập, mở trang `sandbox.vnpayment.vn`, chọn NCB, dùng thẻ/OTP test chính thức và nhận callback tại booking service H2; truy vấn sau callback trả `paymentStatus=PAID`, `status=COMPLETED`. Không có tiền thật hay ghi DB production. `.env` vẫn đặt `VNPAY_RETURN_URL` về localhost frontend, nên callback production qua Internet chưa được xác minh. Callback chữ ký hợp lệ/sai tiền đã mô phỏng trên H2; lỗi sai tiền là P1 phía trên.
 - SMTP Gmail đã được kiểm tra qua luồng Spring Email với dữ liệu H2 riêng: tạo đơn 45.000₫ trả `emailSent=true`; SMTP chấp nhận gửi tới `zaikaman123@gmail.com` và các alias QA cùng hộp thư. Chưa thể xác nhận email đã vào Inbox/Spam vì không mở được hộp thư của người dùng.
 - Chưa upload ảnh Cloudinary. Lệnh thử upload ảnh qua API cục bộ và xóa asset ngay sau đó bị công cụ thực thi từ chối theo policy trước khi gửi yêu cầu; không tạo asset.
-- Kiểm thử responsive nhiều kích thước màn hình và gửi các thao tác tạo/sửa/xóa từ biểu mẫu UI trong môi trường H2. Browser automation hiện bị Work settings chặn (`Local browser use is disabled`); các route chính đã được mở ở lượt trước nhưng chưa kiểm tra đa viewport. Kiểm tra mã tĩnh thấy 163 vị trí dùng breakpoint/utility responsive trong 20 component; đây chưa phải bằng chứng render ở các viewport. PowerShell xác nhận trang Vercel hiện trả HTTP 200. Các thao tác ghi production không được thực hiện.
+- Kiểm thử responsive nhiều kích thước màn hình và gửi các thao tác tạo/sửa/xóa từ biểu mẫu UI trong môi trường H2. Browser automation hiện bị Work settings chặn (`Local browser use is disabled`); các route chính đã được mở ở lượt trước nhưng chưa kiểm tra đa viewport. Kiểm tra mã tĩnh thấy 163 vị trí dùng breakpoint/utility responsive trong 20 component; đây chưa phải bằng chứng render ở các viewport. PowerShell xác nhận trang frontend trả HTTP 200 tại thời điểm kiểm tra. Các thao tác ghi production không được thực hiện.
 
 ## Trạng thái workspace
 

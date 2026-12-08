@@ -81,7 +81,7 @@ export interface MenuItemRequest {
 
 // Order and Reservation types
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'SERVED' | 'COMPLETED' | 'CANCELLED';
-export type PaymentMethod = 'VNPAY' | 'CASH';
+export type PaymentMethod = 'CASH' | 'VNPAY';
 export type PaymentStatus = 'UNPAID' | 'PAID' | 'FAILED';
 
 export interface OrderItem {
@@ -108,7 +108,7 @@ export interface ReservationOrder {
   partySize: number;
   totalAmount: number;
   status: OrderStatus;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
   vnpTxnRef?: string;
   vnpTransactionNo?: string;
@@ -136,7 +136,6 @@ export interface CreateOrderRequest {
   customerEmail?: string;
   customerPhone?: string;
   note?: string;
-  paymentMethod?: PaymentMethod;
   items?: CreateOrderItemRequest[];
 }
 

@@ -154,4 +154,4 @@ Quản trị viên (`ADMIN`) quản lý danh mục thực đơn (thêm, sửa, x
 ## Assumptions
 
 - Khách vãng lai có thể xem toàn bộ thực đơn và trạng thái bàn qua mã QR công khai; khi thực hiện giao dịch đặt bàn, gửi đơn gọi món hoặc thanh toán trực tuyến, khách sử dụng tài khoản `CUSTOMER` đã đăng nhập (bằng tài khoản thường hoặc tài khoản Google) để gắn kết lịch sử đơn hàng và nhận email xác nhận.
-- Các dịch vụ bên thứ ba (Cổng thanh toán VNPAY Sandbox, Gửi Email qua Gmail SMTP, Lưu trữ ảnh qua Cloudinary, Google OAuth2 / AI Gemini Service) được cấu hình thông qua biến môi trường để dễ dàng chuyển đổi giữa môi trường phát triển cục bộ và môi trường triển khai đám mây (Docker, Heroku, Vercel).
+- Các dịch vụ bên thứ ba (Cổng thanh toán VNPAY Sandbox, Gửi Email qua Gmail SMTP, Lưu trữ ảnh qua Cloudinary, Google OAuth2 / AI Gemini Service) được cấu hình thông qua biến môi trường để dễ dàng chuyển đổi giữa môi trường phát triển cục bộ và môi trường production trên Oracle Cloud VM (Docker Compose).

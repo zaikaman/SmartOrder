@@ -25,7 +25,7 @@ description: "Danh sách tác vụ chi tiết triển khai toàn diện hệ th�
 - [X] T004 [P] Khởi tạo dự án Frontend React 19 + TypeScript + Vite tại frontend/package.json, frontend/tsconfig.json và frontend/vite.config.ts hỗ trợ Proxy tới 3 cổng 8081, 8082, 8083
 - [X] T005 [P] Cấu hình Tailwind CSS, PostCSS và Lucide Icons tại frontend/tailwind.config.js, frontend/postcss.config.js và frontend/src/index.css
 - [X] T006 [P] Khởi tạo tệp cấu hình chạy đa container docker-compose.yml tại thư mục gốc d:/DoAnJ2EE/docker-compose.yml hỗ trợ 3 microservices và MySQL
-- [X] T007 [P] Khởi tạo tệp cấu hình deploy Vercel tại frontend/vercel.json
+- [X] T007 [P] Cấu hình phục vụ frontend và chuyển tiếp API qua frontend/nginx.conf
 
 ---
 
@@ -186,17 +186,17 @@ description: "Danh sách tác vụ chi tiết triển khai toàn diện hệ th�
 
 ---
 
-## Phase 8: Polish, Packaging, Báo Cáo Đồ Án & Cloud Deployment (Heroku + Vercel)
+## Phase 8: Polish, Packaging, Báo Cáo Đồ Án & Triển khai production trên Oracle Cloud VM
 
-**Mục tiêu**: Hoàn thiện các tệp Dockerfile cho từng service, tệp Procfile cho Heroku, kịch bản chạy kiểm thử tự động npm run verify trên toàn bộ workspace, và biên soạn Báo cáo đồ án đầy đủ (docs/REPORT.md).
+**Mục tiêu**: Hoàn thiện các tệp Dockerfile cho từng service, cấu hình GitHub Actions triển khai lên Oracle Cloud VM, kịch bản chạy kiểm thử tự động npm run verify trên toàn bộ workspace, và biên soạn Báo cáo đồ án đầy đủ (docs/REPORT.md).
 
 - [X] T089 [P] Tạo Dockerfile cho Service 1 tại backend/auth-user-service/Dockerfile
 - [X] T090 [P] Tạo Dockerfile cho Service 2 tại backend/catalog-table-service/Dockerfile
 - [X] T091 [P] Tạo Dockerfile cho Service 3 tại backend/booking-order-service/Dockerfile
-- [X] T092 [P] Tạo Procfile cho Heroku deployment tại backend/Procfile
+- [X] T092 [P] Triển khai trọn bộ Docker Compose lên Oracle Cloud VM qua .github/workflows/ci-cd.yml
 - [X] T093 Cập nhật kịch bản npm run verify tại package.json gốc để chạy toàn bộ bộ kiểm thử Backend trên cả 3 microservices và build Frontend
 - [X] T094 Chạy kiểm tra thực tế toàn bộ test suite và build qua npm run verify để đảm bảo zero warning và zero lỗi
-- [X] T095 [P] Viết tệp README.md đầy đủ tại d:/DoAnJ2EE/README.md hướng dẫn chi tiết chạy cục bộ, tài khoản mẫu, test VNPAY Sandbox và deploy Heroku/Vercel
+- [X] T095 [P] Viết tệp README.md đầy đủ tại d:/DoAnJ2EE/README.md hướng dẫn chi tiết chạy cục bộ, tài khoản mẫu, test VNPAY Sandbox và triển khai lên Oracle Cloud VM
 - [X] T096 [P] Biên soạn Báo cáo đồ án J2EE đầy đủ (docs/REPORT.md) bao gồm đặt vấn đề, kiến trúc Microservices, sơ đồ ERD, luồng xác thực Google OAuth2, thanh toán VNPAY, hướng dẫn sử dụng và kết quả đạt được.
 
 ---
@@ -209,4 +209,4 @@ description: "Danh sách tác vụ chi tiết triển khai toàn diện hệ th�
 4. **Phase 5 (User Story 3)**: Triển khai quy trình tiếp nhận đơn và bếp nấu cho Nhân viên.
 5. **Phase 6 (User Story 4)**: Tích hợp VNPAY và xuất hóa đơn PDF.
 6. **Phase 7 (User Story 5)**: Hoàn thiện module quản trị Admin, upload ảnh Cloudinary và báo cáo doanh thu.
-7. **Phase 8 (Polish & Deploy)**: Kiểm tra toàn bộ qua `npm run verify`, đóng gói Docker/Procfile và hoàn tất tài liệu.
+7. **Phase 8 (Polish & Deploy)**: Kiểm tra toàn bộ qua `npm run verify`, triển khai Docker Compose lên Oracle Cloud VM và hoàn tất tài liệu.

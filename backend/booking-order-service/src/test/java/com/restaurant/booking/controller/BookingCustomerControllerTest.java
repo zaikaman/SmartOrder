@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.restaurant.booking.dto.CreateOrderRequest;
 import com.restaurant.booking.dto.OrderDto;
 import com.restaurant.booking.entity.OrderStatus;
-import com.restaurant.booking.entity.PaymentMethod;
 import com.restaurant.booking.entity.PaymentStatus;
 import com.restaurant.booking.exception.CatalogServiceUnavailableException;
 import com.restaurant.booking.security.JwtAuthenticationFilter;
@@ -26,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -64,7 +64,6 @@ class BookingCustomerControllerTest {
                 .partySize(2)
                 .customerName("Nguyễn Văn B")
                 .customerEmail("vanb@gmail.com")
-                .paymentMethod(PaymentMethod.VNPAY)
                 .build();
 
         OrderDto mockDto = OrderDto.builder()
@@ -73,6 +72,7 @@ class BookingCustomerControllerTest {
                 .tableNumber("Ban 01")
                 .totalAmount(BigDecimal.valueOf(150000))
                 .status(OrderStatus.PENDING)
+                .paymentMethod(null)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .build();
 
@@ -84,7 +84,46 @@ class BookingCustomerControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orderCode").value("BV2026101701"))
-                .andExpect(jsonPath("$.tableNumber").value("Ban 01"));
+                .andExpect(jsonPath("$.tableNumber").value("Ban 01"))
+                .andExpect(jsonPath("$.paymentMethod").value(nullValue()))
+                .andExpect(jsonPath("$.paymentStatus").value("UNPAID"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CASH", "VNPAY"})
+    @DisplayName("API POST /api/v1/orders vẫn tiếp nhận request cũ có paymentMethod và bỏ qua giá trị đó")
+    void testCreateOrderIgnoresLegacyPaymentMethod(String legacyMethod) throws Exception {
+        OrderDto mockDto = OrderDto.builder()
+                .id(2L)
+                .orderCode("BV2026101702")
+                .tableNumber("Ban 02")
+                .totalAmount(BigDecimal.ZERO)
+                .status(OrderStatus.PENDING)
+                .paymentMethod(null)
+                .paymentStatus(PaymentStatus.UNPAID)
+                .build();
+
+        when(bookingOrderService.createOrder(anyLong(), any(CreateOrderRequest.class))).thenReturn(mockDto);
+
+        String legacyPayload = """
+                {
+                  "tableId": 2,
+                  "reservationTime": "%s",
+                  "partySize": 2,
+                  "customerName": "Khách Cũ",
+                  "customerEmail": "legacy@example.com",
+                  "paymentMethod": "%s"
+                }
+                """.formatted(Instant.now().plusSeconds(3600), legacyMethod);
+
+        mockMvc.perform(post("/api/v1/orders").principal(CUSTOMER)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.orderCode").value("BV2026101702"))
+                .andExpect(jsonPath("$.paymentMethod").value(nullValue()))
+                .andExpect(jsonPath("$.paymentStatus").value("UNPAID"));
     }
 
     @Test
@@ -125,7 +164,6 @@ class BookingCustomerControllerTest {
                 .partySize(2)
                 .customerName("Nguyễn Văn B")
                 .customerEmail("vanb@gmail.com")
-                .paymentMethod(PaymentMethod.VNPAY)
                 .build();
 
         when(bookingOrderService.createOrder(anyLong(), any(CreateOrderRequest.class)))

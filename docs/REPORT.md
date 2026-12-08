@@ -94,7 +94,7 @@ Hệ thống được thiết kế theo kiến trúc Microservices hướng dị
          │                               │
          ▼                               ▼                               ▼
    [ Google OAuth2 ]              [ Cloudinary ]                 [ VNPAY Sandbox ]
-   [ TiDB MySQL Cloud ]           [ TiDB MySQL Cloud ]           [ Gmail SMTP ]
+   [ MySQL: auth_db ]             [ MySQL: catalog_db ]          [ Gmail SMTP ]
                                   [ Google ZXing ]               [ OpenPDF Engine ]
 ```
 
@@ -177,7 +177,7 @@ Hệ thống quản lý 5 thực thể cốt lõi thông qua Spring Data JPA và
    - `note` (VARCHAR 255)
 
 ### 4.2. Cơ Sở Dữ Liệu Hỗ Trợ
-- **Môi trường Cloud Production**: Cụm máy chủ phân tán **TiDB Cloud Serverless (MySQL 8.0)** kết nối qua SSL an toàn.
+- **Môi trường Cloud Production**: MySQL 8.0 chạy trong Docker Compose trên Oracle Cloud VM, lưu ba cơ sở dữ liệu riêng trong volume `mysql_data`.
 - **Môi trường Development & Unit Test**: Tự động hỗ trợ **H2 Database In-Memory** ở chế độ tương thích MySQL (`MODE=MySQL`), cho phép khởi chạy ngay mà không cần cài đặt phần mềm phụ trợ.
 
 ---
@@ -267,9 +267,9 @@ npm run start
 Hệ thống tự động giải phóng cổng xung đột, nạp file `.env` và khởi động đồng thời cả 3 Backend Microservices và Frontend. Mở trình duyệt tại địa chỉ `http://localhost:5173`.
 
 ### 9.2. Triển Khai Trên Nền Tảng Đám Mây (Cloud Deployment)
-- **Cơ sở dữ liệu**: Sử dụng dịch vụ TiDB Cloud Serverless (Singapore Region) miễn phí, kết nối bảo mật qua SSL.
-- **Frontend**: Triển khai lên Vercel / Netlify thông qua tệp `frontend/vercel.json`, trỏ các biến môi trường API về Backend.
-- **Backend**: Đã chuẩn bị sẵn các tệp `Dockerfile` multi-stage tối ưu dung lượng và tệp `backend/Procfile` sẵn sàng deploy lên Railway, Render, hoặc Heroku Container Registry.
+- **Cơ sở dữ liệu** chạy bằng MySQL 8.0 trong Docker Compose trên Oracle Cloud VM.
+- **Frontend** do Nginx phục vụ trên cùng VM. Nginx chuyển tiếp REST và WebSocket đến API Gateway.
+- **Backend** gồm Eureka, API Gateway và ba dịch vụ nghiệp vụ. GitHub Actions triển khai cùng frontend, MySQL, Redis và RabbitMQ lên Oracle Cloud VM bằng Docker Compose.
 
 ---
 

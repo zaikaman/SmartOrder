@@ -200,7 +200,7 @@ public class SeedReportData {
             };
             Instant created = status.equals("PENDING") ? now : reservation.minus(Duration.ofHours(2));
             scenarios.add(new Scenario(code, table, guestCount(table, i), created, reservation, status,
-                    status.equals("PENDING") ? "VNPAY" : "CASH", lines(menu, i + 1)));
+                    null, lines(menu, i + 1)));
         }
         return scenarios;
     }
@@ -291,7 +291,11 @@ public class SeedReportData {
             write.setInt(9, order.guests);
             write.setBigDecimal(10, order.total());
             write.setString(11, order.status);
-            write.setString(12, order.paymentMethod);
+            if (order.paymentMethod == null) {
+                write.setNull(12, Types.VARCHAR);
+            } else {
+                write.setString(12, order.paymentMethod);
+            }
             write.setString(13, order.paid() ? "PAID" : "UNPAID");
             write.setString(14, NOTE);
             write.setObject(15, LocalDateTime.ofInstant(order.created, ZoneOffset.UTC));

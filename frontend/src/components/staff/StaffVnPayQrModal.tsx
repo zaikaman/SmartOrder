@@ -110,7 +110,9 @@ export const StaffVnPayQrModal: React.FC<StaffVnPayQrModalProps> = ({
   const headerTitle = isPaid
     ? isPaidByCash
       ? 'Đã Thanh Toán Tiền Mặt'
-      : 'Thanh Toán VNPAY Thành Công'
+      : order.paymentMethod === 'VNPAY'
+        ? 'Thanh Toán VNPAY Thành Công'
+        : 'Đã Thanh Toán'
     : isCancelled
       ? 'Đơn Hàng Đã Bị Hủy'
       : isFailed
@@ -174,7 +176,9 @@ export const StaffVnPayQrModal: React.FC<StaffVnPayQrModalProps> = ({
                 <p className="text-xs text-[#7d6756]">
                   {isPaidByCash
                     ? 'Đơn hàng đã được xác nhận thu tiền mặt tại quầy và hoàn tất.'
-                    : 'Khách hàng đã hoàn tất thanh toán qua cổng VNPAY. Đơn hàng đã hoàn tất và bàn đã được cập nhật.'}
+                    : order.paymentMethod === 'VNPAY'
+                      ? 'Khách hàng đã hoàn tất thanh toán qua cổng VNPAY. Đơn hàng đã hoàn tất và bàn đã được cập nhật.'
+                      : 'Đơn hàng đã hoàn tất thanh toán và bàn đã được cập nhật.'}
                 </p>
               </div>
 
@@ -301,7 +305,7 @@ export const StaffVnPayQrModal: React.FC<StaffVnPayQrModalProps> = ({
               <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span className="font-medium">Đang chờ khách thanh toán...</span>
+                  <span className="font-medium">Đang chờ thanh toán VNPAY</span>
                 </div>
                 <button
                   type="button"

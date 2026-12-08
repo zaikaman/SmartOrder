@@ -20,11 +20,11 @@
 
 ## 2. Cấu Hình Biến Môi Trường (Tích Hợp API & Database)
 
-Hệ thống hỗ trợ chạy ngay lập tức ở chế độ phát triển cục bộ với các giá trị mặc định an toàn, đồng thời cho phép cấu hình biến môi trường thực tế cho **Aiven MySQL**, **VNPAY Sandbox**, **JavaMailSender (Gmail/SendGrid)** và **Cloudinary**:
+Hệ thống hỗ trợ chạy ngay lập tức ở chế độ phát triển cục bộ với các giá trị mặc định an toàn, đồng thời cho phép cấu hình biến môi trường thực tế cho **MySQL**, **VNPAY Sandbox**, **JavaMailSender (Gmail/SendGrid)** và **Cloudinary**:
 
 ```powershell
 # 1. Database per Service (Mặc định dùng H2 tách riêng auth_db/catalog_db/booking_db;
-# hoặc điền riêng AUTH_DB_*, CATALOG_DB_*, BOOKING_DB_* cho MySQL/TiDB Cloud)
+# hoặc điền riêng AUTH_DB_*, CATALOG_DB_*, BOOKING_DB_* cho MySQL cục bộ)
 $env:AUTH_DB_URL="jdbc:mysql://localhost:3306/auth_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true"
 $env:CATALOG_DB_URL="jdbc:mysql://localhost:3306/catalog_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true"
 $env:BOOKING_DB_URL="jdbc:mysql://localhost:3306/booking_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true"
@@ -112,13 +112,11 @@ docker compose up -d --build
 | `RABBITMQ_STOMP_PORT` | `61613` cho Booking |
 | `REALTIME_ALLOWED_ORIGINS` | Danh sách origin frontend phân cách bằng dấu phẩy. Mặc định gồm cổng 5173 trên `localhost` và `127.0.0.1`. |
 
-Với môi trường triển khai riêng, bật plugin `rabbitmq_stomp` và cho Catalog, Booking truy cập cùng virtual host RabbitMQ qua AMQP. Booking cũng cần kết nối đến cổng STOMP. Có thể cấu hình tên máy chủ riêng qua `RABBITMQ_STOMP_HOST` và bật xác minh TLS bằng `RABBITMQ_STOMP_SSL=true` khi dùng cổng STOMP TLS. Nếu frontend ở tên miền khác, đặt origin thực tế trong `REALTIME_ALLOWED_ORIGINS` và cấu hình `VITE_REALTIME_URL` trỏ đến `wss://<booking-host>/api/v1/realtime` khi dựng frontend. Khi `VITE_ORDER_API_URL` đã trỏ đúng Booking API, frontend tự suy ra đường dẫn WebSocket từ URL đó. Chỉ công khai endpoint WebSocket của Booking.
-
-Khi dùng CloudAMQP trên Heroku, gắn cùng một add-on RabbitMQ vào Catalog và Booking để cả hai dịch vụ nhận `CLOUDAMQP_URL`. Đặt `RABBITMQ_STOMP_SSL=true` và `RABBITMQ_STOMP_PORT=61614` ở Booking.
+Trên Oracle Cloud VM, Docker Compose bật plugin `rabbitmq_stomp` và kết nối Catalog, Booking với cùng RabbitMQ. Trình duyệt mở WebSocket tại `/api/v1/realtime` trên địa chỉ frontend. Nginx chuyển tiếp kết nối qua API Gateway.
 
 Booking dùng JWT nội bộ có thời hạn 2 phút để cập nhật trạng thái bàn qua Catalog. Khi triển khai, dùng một `JWT_SECRET` ngẫu nhiên cho cả ba dịch vụ và đặt thêm một `INTERNAL_JWT_SECRET` riêng cho Catalog và Booking. Mỗi khóa phải có tối thiểu 32 byte. Khi phát triển cục bộ, hai loại JWT có thể dùng chung khóa `JWT_SECRET`.
 
-Khi bật `REALTIME_ENABLED`, Booking và Catalog ghi thông báo vào bảng `realtime_outbox` trong cùng giao dịch với thay đổi nghiệp vụ. Mỗi dịch vụ khởi tạo bảng và chỉ mục trong cơ sở dữ liệu riêng khi khởi động. Dùng MySQL hoặc TiDB với dữ liệu bền vững khi triển khai. Nếu môi trường đặt `spring.sql.init.mode=never`, áp dụng [tệp tạo bảng](../../backend/realtime-outbox/src/main/resources/realtime-outbox-schema.sql) vào cả hai cơ sở dữ liệu trước khi khởi động phiên bản mới.
+Khi bật `REALTIME_ENABLED`, Booking và Catalog ghi thông báo vào bảng `realtime_outbox` trong cùng giao dịch với thay đổi nghiệp vụ. Mỗi dịch vụ khởi tạo bảng và chỉ mục trong cơ sở dữ liệu riêng khi khởi động. Trên Oracle Cloud VM, MySQL lưu dữ liệu trong volume `mysql_data`. Nếu môi trường đặt `spring.sql.init.mode=never`, áp dụng [tệp tạo bảng](../../backend/realtime-outbox/src/main/resources/realtime-outbox-schema.sql) vào cả hai cơ sở dữ liệu trước khi khởi động phiên bản mới.
 
 Tiến trình gửi đọc các bản ghi đã commit, giữ chỗ có thời hạn và xóa bản ghi sau khi RabbitMQ xác nhận. Bản ghi được lấy lại khi tiến trình ngừng giữa chừng và thời hạn giữ chỗ kết thúc. Sự cố sau khi RabbitMQ xác nhận có thể dẫn đến gửi lại cùng ID. Khi gửi lỗi, thời gian chờ bắt đầu từ 2 giây, tăng gấp đôi và tối đa 5 phút. Sau 12 lỗi, sự kiện chuyển sang trạng thái `DEAD` và được giữ lại để xử lý. Các giá trị có thể cấu hình qua `realtime.outbox.max-attempts`, `realtime.outbox.initial-retry-delay`, `realtime.outbox.max-retry-delay`, `realtime.outbox.confirm-timeout`, `realtime.outbox.lease-duration`, `realtime.outbox.batch-size` và `realtime.outbox.poll-interval` trong cấu hình Spring Boot.
 
@@ -166,12 +164,16 @@ Lệnh này tự động chạy kiểm thử đơn vị & tích hợp trên cả
 
 ---
 
-## 7. Hướng Dẫn Deploy Cloud (Oracle Cloud VM + TiDB Cloud + Vercel)
+## 7. Triển khai production trên Oracle Cloud VM
 
-1. **Database (TiDB Cloud Serverless - Database per Service)**:
-   - Tạo 3 cụm TiDB Cloud Serverless độc lập (`auth_db`, `catalog_db`, `booking_db`), lấy chuỗi kết nối JDBC SSL điền vào `AUTH_DB_*`, `CATALOG_DB_*`, `BOOKING_DB_*` trong `.env`.
-2. **Backend (Oracle Cloud VM + Docker Compose + CI/CD)**:
-   - Triển khai đồng bộ 9 container (`service-registry :8761`, `api-gateway :8080`, 3 microservice nghiệp vụ, `mysql`, `redis`, `rabbitmq`, `frontend`) lên **Oracle Cloud VM** qua `.github/workflows/ci-cd.yml` (tự động `rsync` và `docker compose up -d --build --remove-orphans`).
-   - Sau khi khởi động, pipeline tự kiểm tra đủ 4 service trên Eureka `:8761/eureka/apps` và `/actuator/health` trên Gateway `:8080`.
-3. **Frontend (Vercel)**:
-   - Kết nối thư mục `frontend/` lên Vercel, cấu hình `VITE_API_GATEWAY_URL` trỏ về URL `api-gateway` trên Oracle Cloud VM.
+Oracle Cloud VM chạy toàn bộ SmartOrder bằng Docker Compose. MySQL 8.0 khởi tạo ba cơ sở dữ liệu `auth_db`, `catalog_db` và `booking_db` trên cùng container và lưu dữ liệu trong volume `mysql_data`. Nginx phục vụ frontend và chuyển tiếp REST, WebSocket đến API Gateway trong mạng Compose.
+
+1. Cài Docker và Docker Compose trên VM. Tạo `~/SmartOrder/.env` dựa trên [tệp cấu hình mẫu](../../.env.example). Đặt mật khẩu RabbitMQ, khóa JWT và thông tin cho các tích hợp đang dùng. Đặt `FRONTEND_BASE_URL` theo địa chỉ công khai của frontend và `VNPAY_RETURN_URL` về đường dẫn `/payment/vnpay-return` trên cùng địa chỉ.
+2. Cấu hình các GitHub Actions secrets `ORACLE_VM_HOST`, `ORACLE_VM_USER` và `ORACLE_VM_SSH_KEY`. Khi có lượt đẩy lên `main` vượt qua bước kiểm thử, [workflow CI/CD](../../.github/workflows/ci-cd.yml) đồng bộ mã nguồn qua SSH, giữ tệp `.env` trên VM và chạy `docker compose up -d --build --remove-orphans`.
+3. Workflow xác minh các dịch vụ đã đăng ký với Eureka, Gateway báo khỏe và frontend phản hồi. Kiểm tra trạng thái container bằng `sudo docker compose ps` trong thư mục `~/SmartOrder`.
+
+---
+
+## 8. Nâng Cấp Cơ Sở Dữ Liệu Khi Triển Khai
+
+Khi triển khai bản cập nhật luồng thanh toán trên cơ sở dữ liệu MySQL hiện có, thực hiện theo [hướng dẫn chuyển dữ liệu `payment_method`](../../docs/payment-method-migration.md) cùng các tệp SQL trong `backend/mysql/migrations/` theo đúng thứ tự trước và sau CI/CD.

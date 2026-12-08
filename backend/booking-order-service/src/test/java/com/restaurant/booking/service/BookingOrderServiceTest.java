@@ -7,7 +7,6 @@ import com.restaurant.booking.dto.CreateOrderItemRequest;
 import com.restaurant.booking.dto.CreateOrderRequest;
 import com.restaurant.booking.dto.OrderDto;
 import com.restaurant.booking.entity.OrderStatus;
-import com.restaurant.booking.entity.PaymentMethod;
 import com.restaurant.booking.entity.PaymentStatus;
 import com.restaurant.booking.entity.ReservationOrder;
 import com.restaurant.booking.repository.ReservationOrderRepository;
@@ -83,7 +82,6 @@ class BookingOrderServiceTest {
                 .customerName("Nguyễn Văn A")
                 .customerEmail("vana@gmail.com")
                 .customerPhone("0987654321")
-                .paymentMethod(PaymentMethod.VNPAY)
                 .items(List.of(
                         CreateOrderItemRequest.builder()
                                 .menuItemId(10L)
@@ -136,9 +134,47 @@ class BookingOrderServiceTest {
         assertEquals(BigDecimal.valueOf(300000), result.getTotalAmount());
         assertEquals(2, result.getItems().size());
         assertEquals(OrderStatus.PENDING, result.getStatus());
+        assertNull(result.getPaymentMethod());
         assertEquals(PaymentStatus.UNPAID, result.getPaymentStatus());
         verify(emailNotificationService).sendReservationConfirmationEmail(any(ReservationOrder.class));
         verify(catalogTableClient).updateTableStatus(2L, "RESERVED");
+    }
+
+    @Test
+    @DisplayName("Đặt bàn chưa gọi món hoặc gọi món tại bàn đều ghi paymentMethod = null và UNPAID")
+    void testCreateOrderWithoutItemsAndInTableSetsNullPaymentMethod() {
+        CreateOrderRequest noItemsRequest = CreateOrderRequest.builder()
+                .tableId(3L)
+                .reservationTime(testTime)
+                .partySize(2)
+                .customerName("Trần Thị B")
+                .customerEmail("tranb@gmail.com")
+                .customerPhone("0909111222")
+                .items(List.of())
+                .build();
+
+        when(orderRepository.existsConflictingReservation(eq(3L), any(Instant.class), any(Instant.class)))
+                .thenReturn(false);
+        when(catalogTableClient.getTable(3L)).thenReturn(CatalogTableClient.TableInfo.builder()
+                .id(3L)
+                .tableNumber("T03")
+                .capacity(4)
+                .status("AVAILABLE")
+                .build());
+        when(orderRepository.save(any(ReservationOrder.class))).thenAnswer(invocation -> {
+            ReservationOrder o = invocation.getArgument(0);
+            o.setId(101L);
+            return o;
+        });
+        when(emailNotificationService.sendReservationConfirmationEmail(any(ReservationOrder.class))).thenReturn(true);
+
+        OrderDto result = bookingOrderService.createOrder(1L, noItemsRequest);
+
+        assertNotNull(result);
+        assertNull(result.getPaymentMethod());
+        assertEquals(PaymentStatus.UNPAID, result.getPaymentStatus());
+        assertEquals(BigDecimal.ZERO, result.getTotalAmount());
+        assertEquals(0, result.getItems().size());
     }
 
     @Test

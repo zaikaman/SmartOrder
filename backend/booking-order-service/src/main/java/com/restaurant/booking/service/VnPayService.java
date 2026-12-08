@@ -86,7 +86,9 @@ public class VnPayService {
             order.setVnpTxnRef(order.getOrderCode() + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16));
             order.setPaymentExpiresAt(now.plusMinutes(15).toInstant());
             order.setPaymentStatus(PaymentStatus.UNPAID);
+            order.setPaymentMethod(null);
             orderRepository.save(order);
+            events.publishEvent(new OrdersChanged());
         }
 
         String txnRef = order.getVnpTxnRef();
@@ -255,6 +257,8 @@ public class VnPayService {
             if (order.getStatus() == OrderStatus.SERVED && order.getPaymentStatus() != PaymentStatus.PAID
                     && order.getPaymentStatus() != PaymentStatus.FAILED) {
                 order.setPaymentStatus(PaymentStatus.FAILED);
+                order.setPaymentMethod(null);
+                order.setPaymentExpiresAt(null);
                 orderRepository.save(order);
                 events.publishEvent(new OrdersChanged());
             }
@@ -328,6 +332,7 @@ public class VnPayService {
             BookingOrderService.refreshTableAfterClosing(orderRepository, catalogTableClient, order);
         } else {
             order.setPaymentStatus(PaymentStatus.FAILED);
+            order.setPaymentMethod(null);
             orderRepository.save(order);
         }
         events.publishEvent(new OrdersChanged());

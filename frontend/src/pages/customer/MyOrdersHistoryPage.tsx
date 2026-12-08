@@ -5,6 +5,7 @@ import { ReservationOrder } from '../../types';
 import { Clock, MapPin, CheckCircle, Clock4, AlertCircle, RefreshCw, Utensils, CreditCard, FileText } from 'lucide-react';
 import { InvoicePreviewModal } from '../../components/common/InvoicePreviewModal';
 import { RESTAURANT_TIME_ZONE } from '../../utils/reservationTime';
+import { getPaidMethodLabel, isVnPaySessionActive } from '../../utils/paymentDisplay';
 
 export const MyOrdersHistoryPage: React.FC = () => {
   const location = useLocation();
@@ -72,15 +73,17 @@ export const MyOrdersHistoryPage: React.FC = () => {
     }
   };
 
-  const getPaymentStatusBadge = (paymentStatus: string) => {
-    switch (paymentStatus) {
-      case 'PAID':
-        return <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-bold">Đã thanh toán</span>;
-      case 'UNPAID':
-        return <span className="px-2.5 py-0.5 bg-rose-100 text-rose-800 rounded-full text-[11px] font-bold">Chưa thanh toán</span>;
-      default:
-        return <span className="px-2.5 py-0.5 bg-gray-100 text-gray-800 rounded-full text-[11px] font-bold">{paymentStatus}</span>;
+  const getPaymentStatusBadge = (order: ReservationOrder, isWaitingVnPay: boolean) => {
+    if (order.paymentStatus === 'PAID') {
+      return <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-bold">Đã thanh toán</span>;
     }
+    if (isWaitingVnPay) {
+      return <span className="px-2.5 py-0.5 bg-amber-100 text-amber-800 rounded-full text-[11px] font-bold">Đang chờ thanh toán VNPAY</span>;
+    }
+    if (order.paymentStatus === 'FAILED') {
+      return <span className="px-2.5 py-0.5 bg-rose-100 text-rose-800 rounded-full text-[11px] font-bold">Thanh toán thất bại</span>;
+    }
+    return <span className="px-2.5 py-0.5 bg-rose-100 text-rose-800 rounded-full text-[11px] font-bold">Chưa thanh toán</span>;
   };
 
   return (
@@ -151,6 +154,7 @@ export const MyOrdersHistoryPage: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {orders.map((order) => {
+            const isWaitingVnPay = isVnPaySessionActive(order);
             const formattedDate = new Date(order.reservationTime).toLocaleString('vi-VN', {
               timeZone: RESTAURANT_TIME_ZONE,
               hour: '2-digit',
@@ -173,7 +177,7 @@ export const MyOrdersHistoryPage: React.FC = () => {
                         #{order.orderCode}
                       </span>
                       {getStatusBadge(order.status)}
-                      {getPaymentStatusBadge(order.paymentStatus)}
+                      {getPaymentStatusBadge(order, isWaitingVnPay)}
                     </div>
                     <p className="text-xs text-[#9c8675]">
                       Tạo lúc: {order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : 'Mới đây'}
@@ -199,7 +203,12 @@ export const MyOrdersHistoryPage: React.FC = () => {
                     <span>Giờ hẹn: <strong className="text-[#462c1a]">{formattedDate}</strong></span>
                   </div>
                   <div>
-                    <span>Khách: <strong className="text-[#462c1a]">{order.partySize} người</strong> ({order.paymentMethod})</span>
+                    <span>
+                      Khách: <strong className="text-[#462c1a]">{order.partySize} người</strong>
+                      {order.paymentStatus === 'PAID' && (
+                        <> ({getPaidMethodLabel(order.paymentMethod)})</>
+                      )}
+                    </span>
                   </div>
                 </div>
 
@@ -231,11 +240,20 @@ export const MyOrdersHistoryPage: React.FC = () => {
                     {order.paymentStatus === 'PAID' ? (
                       <span className="text-emerald-700 font-semibold flex items-center gap-1.5">
                         <CheckCircle className="w-4 h-4" />
-                        Đã hoàn tất thanh toán
+                        Đã hoàn tất thanh toán ({getPaidMethodLabel(order.paymentMethod)})
                       </span>
+                    ) : isWaitingVnPay ? (
+                      <span className="text-amber-700 font-semibold">Đang chờ thanh toán VNPAY</span>
                     ) : (
-                      <span>{order.status === 'SERVED' ? 'Đã phục vụ, chờ thanh toán'
-                        : order.status === 'CANCELLED' ? 'Đơn đã hủy' : 'Có thể thanh toán sau khi món đã được phục vụ'}</span>
+                      <span>
+                        {order.status === 'SERVED'
+                          ? order.paymentStatus === 'FAILED'
+                            ? 'Giao dịch VNPAY chưa thành công. Bạn có thể thanh toán lại hoặc trả tiền mặt tại quầy.'
+                            : 'Đã phục vụ, chờ thanh toán (Tiền mặt hoặc VNPAY)'
+                          : order.status === 'CANCELLED'
+                            ? 'Đơn đã hủy'
+                            : 'Thanh toán sau khi dùng bữa'}
+                      </span>
                     )}
                   </div>
 

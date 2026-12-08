@@ -114,7 +114,8 @@ public class BookingOrderService {
                 .reservationTime(reservationTime)
                 .partySize(request.getPartySize())
                 .status(OrderStatus.PENDING)
-                .paymentMethod(request.getPaymentMethod() != null ? request.getPaymentMethod() : PaymentMethod.VNPAY)
+                // Chỉ ghi nhận phương thức thanh toán sau khi thu tiền thành công
+                .paymentMethod(null)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .note(request.getNote())
                 .totalAmount(BigDecimal.ZERO)
@@ -260,7 +261,9 @@ public class BookingOrderService {
     }
 
     static boolean hasActivePayment(ReservationOrder order) {
-        return order.getPaymentExpiresAt() != null && order.getPaymentExpiresAt().isAfter(Instant.now());
+        return order.getPaymentStatus() == PaymentStatus.UNPAID
+                && order.getPaymentExpiresAt() != null
+                && order.getPaymentExpiresAt().isAfter(Instant.now());
     }
 
     static boolean refreshTableAfterClosing(ReservationOrderRepository orders, CatalogTableClient catalog,

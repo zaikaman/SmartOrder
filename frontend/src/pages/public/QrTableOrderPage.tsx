@@ -122,7 +122,6 @@ export const QrTableOrderPage: React.FC = () => {
         customerEmail: user?.email || '',
         customerPhone: user?.phone || 'Chưa cung cấp',
         note: generalNote.trim() || undefined,
-        paymentMethod: 'VNPAY',
         items: cartItems.map((i) => ({
           menuItemId: i.menuItem.id,
           quantity: i.quantity,

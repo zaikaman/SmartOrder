@@ -23,6 +23,7 @@ import { InvoicePreviewModal } from '../../components/common/InvoicePreviewModal
 import { StaffVnPayQrModal } from '../../components/staff/StaffVnPayQrModal';
 import { RealtimeStatus } from '../../components/common/RealtimeStatus';
 import { RESTAURANT_TIME_ZONE } from '../../utils/reservationTime';
+import { getPaidMethodLabel, isVnPaySessionActive } from '../../utils/paymentDisplay';
 
 export const StaffOrderKitchenPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
@@ -426,10 +427,7 @@ export const StaffOrderKitchenPage: React.FC = () => {
             {filteredOrders.map((order) => {
               const badge = getStatusBadge(order.status);
               const isBusy = actionLoadingId === order.id;
-              const isWaitingVnPay =
-                order.status === 'SERVED' &&
-                order.paymentStatus !== 'PAID' &&
-                Boolean(order.paymentExpiresAt && Date.parse(order.paymentExpiresAt) > Date.now());
+              const isWaitingVnPay = isVnPaySessionActive(order);
 
               return (
                 <div
@@ -536,26 +534,32 @@ export const StaffOrderKitchenPage: React.FC = () => {
 
                     {/* Tổng tiền & Phương thức thanh toán */}
                     <div className="pt-3 border-t border-[#f0e6dc] flex justify-between items-center text-xs">
-                      <div className="space-y-0.5">
+                      <div className="space-y-1">
                         <span className="text-[#8c6d60] block text-[11px]">Thanh toán:</span>
-                        <span className="font-bold text-[#462c1a]">
-                          {order.paymentMethod === 'VNPAY' ? 'Cổng VNPAY' : 'Tiền mặt tại quầy'}
-                        </span>
-                        <span
-                          className={`inline-block ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            order.paymentStatus === 'PAID'
-                              ? 'bg-emerald-100 text-emerald-800'
+                        <div className="flex flex-wrap items-center gap-2">
+                          {order.paymentStatus === 'PAID' && (
+                            <span className="font-bold text-[#462c1a]">
+                              {getPaidMethodLabel(order.paymentMethod, 'staff')}
+                            </span>
+                          )}
+                          <span
+                            className={`inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                              order.paymentStatus === 'PAID'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : isWaitingVnPay
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {order.paymentStatus === 'PAID'
+                              ? 'Đã Thanh Toán'
                               : isWaitingVnPay
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-rose-100 text-rose-800'
-                          }`}
-                        >
-                          {order.paymentStatus === 'PAID'
-                            ? 'Đã Thanh Toán'
-                            : isWaitingVnPay
-                              ? 'Đang Chờ Quét VNPAY'
-                              : 'Chưa Thu Tiền'}
-                        </span>
+                                ? 'Đang chờ thanh toán VNPAY'
+                                : order.paymentStatus === 'FAILED'
+                                  ? 'Thanh Toán Thất Bại'
+                                  : 'Chưa Thu Tiền'}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="text-right">

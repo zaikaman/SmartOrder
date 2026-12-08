@@ -1,6 +1,6 @@
 package com.restaurant.booking.dto;
 
-import com.restaurant.booking.entity.PaymentMethod;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
@@ -19,6 +19,8 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+// Bỏ qua các trường cũ như paymentMethod nếu giao diện phiên bản trước vẫn gửi lên
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CreateOrderRequest {
 
     @NotNull(message = "tableId is required")
@@ -42,9 +44,6 @@ public class CreateOrderRequest {
     private String customerPhone;
 
     private String note;
-
-    @Builder.Default
-    private PaymentMethod paymentMethod = PaymentMethod.VNPAY;
 
     @Valid
     @Builder.Default

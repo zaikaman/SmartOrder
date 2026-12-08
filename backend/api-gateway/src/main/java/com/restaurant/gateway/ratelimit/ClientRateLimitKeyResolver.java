@@ -48,7 +48,7 @@ public class ClientRateLimitKeyResolver implements KeyResolver {
 
     String resolveClientIp(ServerHttpRequest request) {
         if (trustForwardedHeaders) {
-            // Lấy IP hợp lệ cuối cùng do reverse proxy tin cậy (Heroku/Nginx) nối vào cuối X-Forwarded-For để chống giả mạo đầu chuỗi
+            // Lấy IP hợp lệ cuối cùng do reverse proxy tin cậy nối vào cuối X-Forwarded-For để chống giả mạo đầu chuỗi
             String forwardedFor = request.getHeaders().getFirst(X_FORWARDED_FOR);
             String candidate = extractRightmostValidIp(forwardedFor);
             if (candidate != null) {

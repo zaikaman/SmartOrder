@@ -1,13 +1,13 @@
 # Dữ liệu mẫu cho báo cáo Bếp Việt
 
-Chương trình seed bổ sung lịch sử đơn và dữ liệu vận hành vào cơ sở dữ liệu MySQL hoặc TiDB đã khởi tạo. Chương trình lấy mã bàn, sức chứa, tên món và đơn giá từ danh mục hiện có. Đơn mẫu thuộc tài khoản khách thử nghiệm truyền vào lệnh và có mã bắt đầu bằng `DEMO-REPORT-`.
+Chương trình seed bổ sung lịch sử đơn và dữ liệu vận hành vào cơ sở dữ liệu MySQL đã khởi tạo. Chương trình lấy mã bàn, sức chứa, tên món và đơn giá từ danh mục hiện có. Đơn mẫu thuộc tài khoản khách thử nghiệm truyền vào lệnh và có mã bắt đầu bằng `DEMO-REPORT-`.
 
 | Dữ liệu | Màn hình có thể minh họa |
 | --- | --- |
 | 20 đơn tiền mặt hoàn tất qua bảy ngày thuộc nhiều tháng, với món và số lượng khác nhau | Doanh thu theo ngày, theo tháng, món bán chạy, lịch sử đơn và hóa đơn PDF |
 | Một đơn ở mỗi trạng thái chờ xác nhận, đã xác nhận, đang nấu, đã phục vụ và đã hủy | Điều phối bếp, bộ lọc trạng thái và lịch sử đơn |
 | Một bàn được giữ chỗ, ba bàn đang phục vụ | Quản trị bàn, sơ đồ bàn nhân viên và tra cứu bàn công khai |
-| Đơn chờ xác nhận dùng phương thức VNPAY | Luồng thanh toán VNPAY Sandbox khi chạy trình diễn |
+| Đơn đã phục vụ (`SERVED`) chưa ghi phương thức thanh toán | Luồng thu tiền mặt hoặc tạo QR VNPAY Sandbox khi chạy trình diễn |
 
 Doanh thu từ các đơn tiền mặt do chương trình tạo là doanh thu minh họa. Khi cần trình diễn kết quả VNPAY, dùng giao dịch Sandbox trên giao diện. Chương trình seed ghi dữ liệu trong một giao dịch, bỏ qua mã đơn mẫu đã tồn tại và không gửi email.
 

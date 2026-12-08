@@ -62,7 +62,7 @@ class StaffOrderServiceTest {
                 .reservationTime(Instant.now().plusSeconds(3600))
                 .partySize(4)
                 .status(OrderStatus.PENDING)
-                .paymentMethod(PaymentMethod.VNPAY)
+                .paymentMethod(null)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .totalAmount(BigDecimal.valueOf(250000))
                 .build();
@@ -202,6 +202,41 @@ class StaffOrderServiceTest {
         assertNull(result.getPaymentExpiresAt());
         assertNull(mockOrder.getPaymentExpiresAt());
         verify(orderRepository).save(mockOrder);
+    }
+
+    @Test
+    @DisplayName("Nhân viên thu tiền mặt thành công sau khi giao dịch VNPAY trước đó thất bại")
+    void testPayCashAllowedAfterFailedVnPay() {
+        mockOrder.setStatus(OrderStatus.SERVED);
+        mockOrder.setPaymentStatus(PaymentStatus.FAILED);
+        mockOrder.setPaymentMethod(null);
+        mockOrder.setPaymentExpiresAt(null);
+        when(orderRepository.findForUpdate(10L)).thenReturn(Optional.of(mockOrder));
+        when(orderRepository.save(any(ReservationOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderDto result = bookingOrderService.payCash(10L);
+
+        assertEquals(PaymentMethod.CASH, result.getPaymentMethod());
+        assertEquals(PaymentStatus.PAID, result.getPaymentStatus());
+        assertEquals(OrderStatus.COMPLETED, result.getStatus());
+        verify(catalogTableClient).updateTableStatus(5L, "AVAILABLE");
+    }
+
+    @Test
+    @DisplayName("Khóa thu tiền mặt khi QR thanh toán VNPAY vẫn còn hiệu lực")
+    void testPayCashBlockedWhileVnPaySessionActive() {
+        mockOrder.setStatus(OrderStatus.SERVED);
+        mockOrder.setPaymentStatus(PaymentStatus.UNPAID);
+        mockOrder.setPaymentMethod(null);
+        mockOrder.setPaymentExpiresAt(Instant.now().plusSeconds(300));
+        when(orderRepository.findForUpdate(10L)).thenReturn(Optional.of(mockOrder));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> bookingOrderService.payCash(10L));
+
+        assertTrue(ex.getMessage().contains("đang thanh toán qua VNPAY"));
+        assertNull(mockOrder.getPaymentMethod());
+        verify(orderRepository, never()).save(any(ReservationOrder.class));
     }
 
     @Test

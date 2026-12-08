@@ -28,9 +28,9 @@ Xây dựng **Hệ thống quản lý đặt bàn và gọi món trực tuyến 
 **Primary Dependencies**:
 - **Backend (Maven Multi-module)**: Spring Boot 3.4.x (`spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`, `spring-boot-starter-validation`, `spring-boot-starter-mail`), JJWT (`io.jsonwebtoken`), Google Auth Library / Google ID Token verifier, Google ZXing (`com.google.zxing` sinh mã QR bàn), OpenPDF (`com.github.librepdf:openpdf` xuất hóa đơn PDF tiếng Việt), Cloudinary HTTP/REST integration, VNPAY HMAC-SHA512 integration.
 - **Frontend**: React 19, Vite 6, TypeScript, Tailwind CSS, React Router v7, Axios, TanStack Query v5, Zustand, Lucide React, Google OAuth2 React integration.  
-**Storage**: MySQL 8.x (tương thích Aiven MySQL Free Tier trên Cloud & MySQL cục bộ) và H2 Database ở chế độ tương thích MySQL (cho phát triển nhanh & kiểm thử tự động cô lập).  
+**Storage**: MySQL 8.0 cho production trên Oracle Cloud VM và Docker Compose cục bộ. H2 ở chế độ tương thích MySQL dùng cho phát triển và kiểm thử cô lập.
 **Testing**: JUnit 5, Mockito, Spring Boot Test (`MockMvc`, `@SpringBootTest`) cho cả 3 Microservices; Vitest và React Testing Library cho Frontend.  
-**Target Platform**: Web Application đa thiết bị; sẵn sàng deploy Frontend lên **Vercel / Netlify**, Backend đóng gói JAR/Docker lên **Heroku**, và Database trên **Aiven MySQL / Heroku Data**.  
+**Target Platform**: Ứng dụng web đa thiết bị. Production chạy frontend, backend, MySQL, Redis và RabbitMQ trên **Oracle Cloud VM** bằng Docker Compose.
 **Project Type**: Microservices Web Application (`backend/auth-user-service`, `backend/catalog-table-service`, `backend/booking-order-service`, và `frontend/`).  
 **Performance Goals**: Thời gian phản hồi API đọc thực đơn/bàn trống < 200ms (đạt SC-001 < 2 giây); xuất hóa đơn PDF < 2 giây (đạt SC-003 < 5 giây).  
 **Constraints**: Tuân thủ nghiêm ngặt 5 nguyên tắc trong Hiến pháp dự án v1.0.0; không viết mã giả/mock; không sử dụng emoji ở bất kỳ đâu; giao diện và chú thích bằng tiếng Việt có dấu đầy đủ, mã nguồn bằng tiếng Anh.  
@@ -126,7 +126,7 @@ backend/
 
 frontend/                        # Giao diện React (Port 5173) kết nối tới 8081, 8082, 8083
 ├── package.json
-├── vercel.json                  # Cấu hình deploy nhanh lên Vercel
+├── nginx.conf                   # Phục vụ frontend và chuyển tiếp yêu cầu đến API Gateway
 ├── tsconfig.json
 ├── vite.config.ts
 ├── index.html

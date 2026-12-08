@@ -90,7 +90,41 @@ class PdfInvoiceServiceTest {
         PdfReader reader = new PdfReader(pdfBytes);
         try {
             assertThat(new PdfTextExtractor(reader).getTextFromPage(1))
-                    .contains("Đại lộ Hùng Vương, Phan Thiết", "0843 093 999", "10:00 - 22:00");
+                    .contains("Đại lộ Hùng Vương, Phan Thiết", "0843 093 999", "10:00 - 22:00", "VNPAY");
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
+    @DisplayName("Kết xuất hóa đơn PDF hiển thị CASH khi đơn đã thu tiền mặt")
+    void testGenerateInvoicePdfWithCashMethod() throws Exception {
+        mockOrder.setPaymentMethod(PaymentMethod.CASH);
+        mockOrder.setVnpTxnRef(null);
+
+        byte[] pdfBytes = pdfInvoiceService.generateInvoicePdf(mockOrder);
+
+        PdfReader reader = new PdfReader(pdfBytes);
+        try {
+            assertThat(new PdfTextExtractor(reader).getTextFromPage(1)).contains("CASH");
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
+    @DisplayName("Kết xuất hóa đơn PDF hiển thị Chưa xác định nếu thiếu phương thức thanh toán")
+    void testGenerateInvoicePdfWithMissingPaymentMethodShowsUnspecified() throws Exception {
+        mockOrder.setPaymentMethod(null);
+        mockOrder.setVnpTxnRef(null);
+
+        byte[] pdfBytes = pdfInvoiceService.generateInvoicePdf(mockOrder);
+
+        PdfReader reader = new PdfReader(pdfBytes);
+        try {
+            String pageText = new PdfTextExtractor(reader).getTextFromPage(1);
+            assertThat(pageText).contains("Chưa xác định");
+            assertThat(pageText).doesNotContain("Phương thức TT: VNPAY");
         } finally {
             reader.close();
         }

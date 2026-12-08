@@ -37,6 +37,9 @@ class BookingPersistenceTest {
         assertThat(locks.count()).isEqualTo(1);
         orders.saveAndFlush(order("BOOKED", now).build());
 
+        var saved = orders.findByOrderCode("BOOKED").orElseThrow();
+        assertThat(saved.getPaymentMethod()).isNull();
+        assertThat(saved.getPaymentStatus()).isEqualTo(PaymentStatus.UNPAID);
         assertThat(orders.findConflictingTableIds(now.minusSeconds(30), now.plusSeconds(30)))
                 .containsExactly(3L);
     }

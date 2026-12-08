@@ -58,7 +58,7 @@ erDiagram
         DECIMAL total_amount
         VARCHAR status "PENDING | CONFIRMED | PREPARING | SERVED | COMPLETED | CANCELLED"
         VARCHAR payment_status "UNPAID | PAID | FAILED"
-        VARCHAR payment_method "VNPAY | CASH"
+        VARCHAR payment_method "CASH | VNPAY | NULL"
     }
 
     ORDER_ITEMS {
@@ -147,7 +147,7 @@ Thực thể trung tâm kết nối nghiệp vụ đặt bàn theo khung giờ, 
 | `party_size` | `INT` / `Integer` | NOT NULL, Check `>= 1` | Số lượng khách |
 | `total_amount` | `DECIMAL(12,2)` / `BigDecimal` | NOT NULL, Default `0` | Tổng tiền hóa đơn (bằng tổng `subtotal` của các `OrderItem`) |
 | `status` | `VARCHAR(20)` / `OrderStatus` | NOT NULL | Enum: `PENDING`, `CONFIRMED`, `PREPARING`, `SERVED`, `COMPLETED`, `CANCELLED` |
-| `payment_method` | `VARCHAR(20)` / `PaymentMethod` | NOT NULL, Default `'VNPAY'` | Enum: `VNPAY`, `CASH` |
+| `payment_method` | `VARCHAR(20)` / `PaymentMethod` | NULLABLE, Default `NULL` | Enum: `CASH`, `VNPAY` (chỉ ghi sau khi thu tiền thành công; `NULL` khi chưa thanh toán hoặc thất bại) |
 | `payment_status` | `VARCHAR(20)` / `PaymentStatus` | NOT NULL, Default `'UNPAID'` | Enum: `UNPAID`, `PAID`, `FAILED` |
 | `vnp_txn_ref` | `VARCHAR(64)` / `String` | UNIQUE, NULLABLE | Mã tham chiếu giao dịch thanh toán VNPAY |
 | `email_sent` | `BOOLEAN` / `boolean` | NOT NULL, Default `false` | Đánh dấu đã gửi email xác nhận thành công |
@@ -174,15 +174,16 @@ Thực thể trung tâm kết nối nghiệp vụ đặt bàn theo khung giờ, 
 
 1. **Khi khách hàng tạo đặt bàn trước (`PENDING`)**:
    - Kiểm tra bàn có đủ ghế (`capacity >= party_size`) và không bị trùng đơn đang hoạt động trong khung giờ `reservation_time` (+/- 2 giờ).
+   - Khởi tạo đơn với `payment_status = UNPAID` và `payment_method = NULL`.
    - Cập nhật trạng thái bàn sang `RESERVED`.
-   - Tự động gửi Email xác nhận mã đặt bàn (`order_code`) tới `customer_email`.
+   - Tự động gửi Email xác nhận mã đặt bàn (`order_code`) tới `customer_email` với thông tin "Thanh toán sau khi dùng bữa".
 2. **Khi nhân viên xác nhận đơn đặt bàn (`CONFIRMED`)**:
    - Đơn chuyển sang `CONFIRMED`, bàn giữ trạng thái `RESERVED` (hoặc chuyển sang `OCCUPIED` khi khách ngồi vào bàn).
 3. **Khi khách chọn món / gửi order và Bếp chế biến (`PREPARING` -> `SERVED`)**:
    - Bàn ở trạng thái `OCCUPIED`.
    - Nhân viên/Bếp cập nhật trạng thái đơn từ `CONFIRMED` / `PENDING` -> `PREPARING` (Đang nấu) -> `SERVED` (Đã phục vụ).
-4. **Khi thanh toán trực tuyến qua VNPAY hoặc tại quầy (`COMPLETED`)**:
-   - Khi callback VNPAY hợp lệ (hoặc nhân viên xác nhận thu tiền mặt), `payment_status` chuyển sang `PAID`, `status` đơn chuyển sang `COMPLETED`.
-   - Trạng thái bàn (`DiningTable.status`) tự động chuyển về `AVAILABLE` (Trống).
+4. **Khi thanh toán trực tuyến qua VNPAY hoặc tiền mặt tại quầy (`COMPLETED`)**:
+   - Chỉ cho phép thu tiền sau khi đơn đã chuyển sang `SERVED`.
+   - Khi callback VNPAY xác thực thành công (hoặc nhân viên xác nhận thu tiền mặt), hệ thống ghi `payment_method` thực tế (`VNPAY` hoặc `CASH`), cập nhật `payment_status = PAID`, `status = COMPLETED` và giải phóng bàn về `AVAILABLE` (Trống) nếu không còn đơn phục vụ khác tại bàn.
 5. **Khi hủy đơn (`CANCELLED`)**:
    - Nếu đơn bị hủy trước khi phục vụ, `status` chuyển sang `CANCELLED` và trạng thái bàn được giải phóng về `AVAILABLE`.

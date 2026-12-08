@@ -84,7 +84,7 @@ Xử lý đặt bàn trước, tạo order gọi món, gửi **Email xác nhận
 
 **Mẫu yêu cầu Đặt bàn & Gọi món (`POST /api/v1/orders`)**:
 
-Trường `reservationTime` nhận thời điểm ISO 8601 có múi giờ. Ví dụ dưới đây tương ứng 18:30 theo giờ Việt Nam. Dịch vụ chấp nhận độ lệch tối đa 5 phút về quá khứ so với đồng hồ máy chủ.
+Trường `reservationTime` nhận thời điểm ISO 8601 có múi giờ. Ví dụ dưới đây tương ứng 18:30 theo giờ Việt Nam. Dịch vụ chấp nhận độ lệch tối đa 5 phút về quá khứ so với đồng hồ máy chủ. Request tạo đơn không bao gồm `paymentMethod` (nếu giao diện phiên bản cũ gửi trường này, API vẫn tiếp nhận và bỏ qua). Đơn mới tạo luôn có `paymentStatus = "UNPAID"` và `paymentMethod = null`.
 
 ```json
 {
@@ -107,13 +107,17 @@ Trường `reservationTime` nhận thời điểm ISO 8601 có múi giờ. Ví d
 }
 ```
 
-### 3.2. API Tích hợp Cổng thanh toán VNPAY Sandbox
+Kiểu `paymentMethod` trong phản hồi đơn hàng (`OrderDto`) là `"CASH" | "VNPAY" | null` — chỉ được ghi nhận khi thu tiền thành công.
+
+### 3.2. API Tích hợp Cổng thanh toán VNPAY Sandbox & Thu tiền mặt
 
 | Phương thức | Đường dẫn | Nhóm người dùng | Mô tả |
 |---|---|---|---|
-| `POST` | `/api/v1/payments/vnpay/create-url` | `Logged-in User`, `Staff`, `Admin` | Tạo URL thanh toán VNPAY Sandbox có chữ ký `HMAC-SHA512` cho đơn đặt bàn / hóa đơn |
-| `GET` | `/api/v1/payments/vnpay/return` | `Anonymous` / Callback | Xác thực chữ ký `vnp_SecureHash` khi VNPAY chuyển hướng về, cập nhật `payment_status = PAID`, `status = COMPLETED` và giải phóng bàn |
-| `POST` | `/api/v1/staff/orders/{id}/pay-cash` | `Staff`, `Admin` | Nhân viên xác nhận thu tiền mặt cho đơn đã phục vụ, chuyển đơn sang `COMPLETED` và giải phóng bàn |
+| `POST` | `/api/v1/payments/vnpay/create-url` | `Logged-in User`, `Staff`, `Admin` | Tạo URL thanh toán VNPAY Sandbox có chữ ký `HMAC-SHA512` cho đơn đã phục vụ (`SERVED`); giữ `paymentMethod = null` cho tới khi thanh toán thành công |
+| `GET` / `POST` | `/api/v1/payments/vnpay/return` | `Anonymous` / Callback | Xác thực chữ ký `vnp_SecureHash` khi VNPAY chuyển hướng về; chỉ khi thành công mới ghi `payment_method = VNPAY`, `payment_status = PAID`, `status = COMPLETED` và giải phóng bàn |
+| `GET` / `POST` | `/api/v1/payments/vnpay/callback` | `Anonymous` / IPN | Tiếp nhận thông báo kết quả giao dịch (IPN) từ VNPAY theo cơ chế idempotent |
+| `POST` | `/api/v1/staff/orders/{id}/pay-cash` | `Staff`, `Admin` | Nhân viên xác nhận thu tiền mặt cho đơn `SERVED` (khi không có phiên VNPAY đang chờ còn hiệu lực), ghi `payment_method = CASH`, `payment_status = PAID`, chuyển đơn sang `COMPLETED` và giải phóng bàn |
+| `POST` | `/api/v1/staff/orders/{id}/cancel-vnpay` | `Staff`, `Admin` | Hủy phiên chờ quét mã QR VNPAY hiện tại để mở khóa thao tác thu tiền mặt tại quầy |
 
 ### 3.3. API Điều phối Đơn món & Thống kê Doanh thu (`Admin / Staff`)
 

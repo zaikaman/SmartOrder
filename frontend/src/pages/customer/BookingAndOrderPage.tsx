@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
 import { catalogApi, bookingApi, getOrderRequestError } from '../../api/client';
 import { getUnavailableTableIds } from '../../api/reservationAvailability';
-import { DiningTable, PaymentMethod, CreateOrderRequest } from '../../types';
+import { DiningTable, CreateOrderRequest } from '../../types';
 import { getRestaurantDate, getTomorrowAtRestaurant, toReservationInstant } from '../../utils/reservationTime';
 import { Calendar, Utensils, CheckCircle2, AlertCircle, ArrowRight, MapPin, Info } from 'lucide-react';
 
@@ -30,7 +30,6 @@ export const BookingAndOrderPage: React.FC = () => {
   const [date, setDate] = useState(() => searchParams.get('date') || getTomorrowAtRestaurant(new Date()));
   const [time, setTime] = useState(() => searchParams.get('time') || '18:30');
   const [partySize, setPartySize] = useState(4);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('VNPAY');
   const [note, setNote] = useState('');
 
   // Thông tin liên hệ khách hàng
@@ -116,7 +115,6 @@ export const BookingAndOrderPage: React.FC = () => {
         customerEmail: customerEmail.trim(),
         customerPhone: customerPhone.trim(),
         note: note.trim() || undefined,
-        paymentMethod,
         items: items.map((i) => ({
           menuItemId: i.menuItem.id,
           quantity: i.quantity,
@@ -422,35 +420,17 @@ export const BookingAndOrderPage: React.FC = () => {
               )}
             </div>
 
-            {/* Phương thức thanh toán */}
-            <div className="space-y-2 pt-2 border-t border-[#e8dbce]">
-              <label className="block text-xs font-bold text-[#462c1a] uppercase tracking-wider">
-                Phương Thức Thanh Toán
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('VNPAY')}
-                  className={`p-3 rounded-xl border text-xs font-bold transition text-center ${
-                    paymentMethod === 'VNPAY'
-                      ? 'border-[#8B1E0F] bg-[#8B1E0F] text-white'
-                      : 'border-[#d1c2b4] text-[#462c1a] bg-[#faf7f2]'
-                  }`}
-                >
-                  VNPAY Trực Tuyến
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('CASH')}
-                  className={`p-3 rounded-xl border text-xs font-bold transition text-center ${
-                    paymentMethod === 'CASH'
-                      ? 'border-[#8B1E0F] bg-[#8B1E0F] text-white'
-                      : 'border-[#d1c2b4] text-[#462c1a] bg-[#faf7f2]'
-                  }`}
-                >
-                  Tiền Mặt Tại Quầy
-                </button>
+            {/* Hình thức thanh toán */}
+            <div className="space-y-1.5 pt-2 border-t border-[#e8dbce]">
+              <span className="block text-xs font-bold text-[#462c1a] uppercase tracking-wider">
+                Thanh Toán
+              </span>
+              <div className="p-3 rounded-xl border border-[#e8dbce] bg-[#faf7f2] text-xs font-semibold text-[#462c1a]">
+                Thanh toán sau khi dùng bữa
               </div>
+              <p className="text-[11px] text-[#7d6756]">
+                Khi đơn đã phục vụ, quý khách có thể thanh toán bằng tiền mặt hoặc VNPAY.
+              </p>
             </div>
 
             {/* Tổng tiền */}
