@@ -195,7 +195,7 @@ export const BookingAndOrderPage: React.FC = () => {
 
               <div>
                 <label htmlFor="reservation-time" className="block text-xs font-bold text-[#462c1a] uppercase tracking-wider mb-2">
-                  Giờ Dùng Bữa (giờ Việt Nam) *
+                  Giờ Dùng Bữa *
                 </label>
                 <div className="relative">
                   <input
