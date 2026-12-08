@@ -56,6 +56,15 @@ public class StaffOrderController {
         return ResponseEntity.ok(updated);
     }
 
+    /**
+     * Hủy phiên chờ thanh toán VNPAY để nhân viên có thể thu tiền mặt hoặc hủy đơn.
+     */
+    @PostMapping("/{id}/cancel-vnpay")
+    public ResponseEntity<OrderDto> cancelPendingVnPay(@PathVariable Long id) {
+        log.info("Nhân viên hủy phiên chờ thanh toán VNPAY cho đơn ID {}", id);
+        return ResponseEntity.ok(bookingOrderService.cancelPendingVnPay(id));
+    }
+
     @PostMapping("/{id}/check-in")
     public ResponseEntity<OrderDto> checkIn(@PathVariable Long id) {
         return ResponseEntity.ok(bookingOrderService.checkIn(id));

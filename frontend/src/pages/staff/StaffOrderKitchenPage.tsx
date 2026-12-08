@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { isAxiosError } from 'axios';
 import { 
   ChefHat, 
@@ -12,7 +12,7 @@ import {
   AlertCircle, 
   XCircle,
   FileText,
-  CreditCard
+  QrCode
 } from 'lucide-react';
 import { bookingApi } from '../../api/client';
 import { ORDERS_TOPICS, useRealtimeData } from '../../api/useRealtimeData';
@@ -20,6 +20,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { ReservationOrder, OrderStatus } from '../../types';
 import { StaffSidebar } from '../../components/layout/StaffSidebar';
 import { InvoicePreviewModal } from '../../components/common/InvoicePreviewModal';
+import { StaffVnPayQrModal } from '../../components/staff/StaffVnPayQrModal';
 import { RealtimeStatus } from '../../components/common/RealtimeStatus';
 import { RESTAURANT_TIME_ZONE } from '../../utils/reservationTime';
 
@@ -30,6 +31,31 @@ export const StaffOrderKitchenPage: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<ReservationOrder | null>(null);
   const [vnpayLoadingId, setVnpayLoadingId] = useState<number | null>(null);
+  const [cancellingVnPayId, setCancellingVnPayId] = useState<number | null>(null);
+  const [activeQrSession, setActiveQrSession] = useState<{
+    order: ReservationOrder;
+    paymentUrl: string;
+  } | null>(null);
+  const successTimerRef = useRef<number | null>(null);
+
+  const showTemporarySuccess = useCallback((message: string) => {
+    setSuccessMessage(message);
+    if (successTimerRef.current !== null) {
+      window.clearTimeout(successTimerRef.current);
+    }
+    successTimerRef.current = window.setTimeout(() => {
+      setSuccessMessage(null);
+      successTimerRef.current = null;
+    }, 4000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current !== null) {
+        window.clearTimeout(successTimerRef.current);
+      }
+    };
+  }, []);
   const token = useAuthStore((state) => state.token);
   const loadOrders = useCallback(async (signal: AbortSignal) => {
     const response = await bookingApi.get<ReservationOrder[]>('/staff/orders', {
@@ -44,15 +70,19 @@ export const StaffOrderKitchenPage: React.FC = () => {
     useRealtimeData(loadOrders, ORDERS_TOPICS, token);
   const loadError = isAxiosError<{ message?: string }>(error) && error.response?.data?.message;
 
-  const handleStaffCreateVnPayUrl = async (order: ReservationOrder) => {
+  const handleStaffCreateVnPayUrl = useCallback(async (order: ReservationOrder) => {
     setVnpayLoadingId(order.id);
     try {
       const res = await bookingApi.post('/payments/vnpay/create-url', {
         orderId: order.id,
       });
       if (res.data?.paymentUrl) {
-        window.open(res.data.paymentUrl, '_blank');
-        setSuccessMessage(`Đã tạo liên kết VNPAY cho đơn #${order.orderCode}`);
+        setActiveQrSession({
+          order,
+          paymentUrl: res.data.paymentUrl,
+        });
+        showTemporarySuccess(`Đã tạo mã QR thanh toán VNPAY cho đơn #${order.orderCode}`);
+        await refresh();
       } else {
         alert('Không nhận được liên kết thanh toán từ cổng VNPAY.');
       }
@@ -62,7 +92,78 @@ export const StaffOrderKitchenPage: React.FC = () => {
     } finally {
       setVnpayLoadingId(null);
     }
-  };
+  }, [refresh, showTemporarySuccess]);
+
+  const handleCancelPendingVnPay = useCallback(async (orderId: number) => {
+    setCancellingVnPayId(orderId);
+    setSuccessMessage(null);
+    try {
+      await bookingApi.post<ReservationOrder>(`/staff/orders/${orderId}/cancel-vnpay`);
+      setActiveQrSession((prev) => (prev?.order.id === orderId ? null : prev));
+      showTemporarySuccess('Đã hủy phiên chờ VNPAY. Bạn có thể thu tiền mặt tại quầy.');
+      await refresh();
+    } catch (err: any) {
+      console.error('Lỗi khi hủy phiên chờ VNPAY:', err);
+      alert(err.response?.data?.message || 'Không thể hủy phiên chờ VNPAY.');
+    } finally {
+      setCancellingVnPayId(null);
+    }
+  }, [refresh, showTemporarySuccess]);
+
+  const activeQrOrderId = activeQrSession?.order.id ?? null;
+
+  // Đồng bộ dữ liệu đơn hàng đang mở Modal QR ngay cả khi bộ lọc hiện tại ẩn đơn đã COMPLETED
+  useEffect(() => {
+    if (activeQrOrderId === null || !Array.isArray(orders)) return;
+
+    const mergeOrderIfChanged = (updated: ReservationOrder) => {
+      setActiveQrSession((prev) => {
+        if (!prev || prev.order.id !== updated.id) return prev;
+        if (
+          prev.order.status === updated.status &&
+          prev.order.paymentStatus === updated.paymentStatus &&
+          prev.order.paymentMethod === updated.paymentMethod &&
+          prev.order.paymentExpiresAt === updated.paymentExpiresAt &&
+          prev.order.vnpTransactionNo === updated.vnpTransactionNo &&
+          prev.order.updatedAt === updated.updatedAt
+        ) {
+          return prev;
+        }
+        return { ...prev, order: updated };
+      });
+    };
+
+    const matched = orders.find((o) => o.id === activeQrOrderId);
+    if (matched) {
+      mergeOrderIfChanged(matched);
+      return;
+    }
+
+    if (selectedStatus !== 'ALL') {
+      const controller = new AbortController();
+      bookingApi
+        .get<ReservationOrder[]>('/staff/orders', { signal: controller.signal })
+        .then((res) => {
+          const updated = Array.isArray(res.data)
+            ? res.data.find((o) => o.id === activeQrOrderId)
+            : undefined;
+          if (updated) {
+            mergeOrderIfChanged(updated);
+          }
+        })
+        .catch(() => {});
+
+      return () => controller.abort();
+    }
+  }, [orders, activeQrOrderId, selectedStatus]);
+
+  const handleCloseQrModal = useCallback(() => {
+    setActiveQrSession(null);
+  }, []);
+
+  const handleOpenQrInvoice = useCallback((invoiceOrder: ReservationOrder) => {
+    setSelectedInvoiceOrder(invoiceOrder);
+  }, []);
 
   // Cập nhật trạng thái đơn hàng
   const handleUpdateStatus = async (orderId: number, newStatus: OrderStatus) => {
@@ -325,6 +426,10 @@ export const StaffOrderKitchenPage: React.FC = () => {
             {filteredOrders.map((order) => {
               const badge = getStatusBadge(order.status);
               const isBusy = actionLoadingId === order.id;
+              const isWaitingVnPay =
+                order.status === 'SERVED' &&
+                order.paymentStatus !== 'PAID' &&
+                Boolean(order.paymentExpiresAt && Date.parse(order.paymentExpiresAt) > Date.now());
 
               return (
                 <div
@@ -440,10 +545,16 @@ export const StaffOrderKitchenPage: React.FC = () => {
                           className={`inline-block ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded ${
                             order.paymentStatus === 'PAID'
                               ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-rose-100 text-rose-800'
+                              : isWaitingVnPay
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-rose-100 text-rose-800'
                           }`}
                         >
-                          {order.paymentStatus === 'PAID' ? 'Đã Thanh Toán' : 'Chưa Thu Tiền'}
+                          {order.paymentStatus === 'PAID'
+                            ? 'Đã Thanh Toán'
+                            : isWaitingVnPay
+                              ? 'Đang Chờ Quét VNPAY'
+                              : 'Chưa Thu Tiền'}
                         </span>
                       </div>
 
@@ -472,17 +583,35 @@ export const StaffOrderKitchenPage: React.FC = () => {
                         </button>
                       )}
 
-                      {/* Nút Tạo Link VNPAY cho khách quét */}
+                      {/* Nút hiển thị mã QR VNPAY cho khách quét */}
                       {order.status === 'SERVED' && order.paymentStatus !== 'PAID' && order.totalAmount > 0 && (
                         <button
                           type="button"
                           disabled={vnpayLoadingId === order.id}
                           onClick={() => handleStaffCreateVnPayUrl(order)}
                           className="px-3 py-1.5 text-xs text-blue-700 hover:bg-blue-50 rounded-lg border border-blue-200 transition font-semibold flex items-center gap-1.5"
-                          title="Mở cổng thanh toán VNPAY Sandbox cho khách"
+                          title="Hiển thị mã QR VNPAY cho khách quét thanh toán"
                         >
-                          <CreditCard className="w-3.5 h-3.5" />
-                          <span>{vnpayLoadingId === order.id ? 'Đang tạo...' : 'Link VNPAY'}</span>
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>
+                            {vnpayLoadingId === order.id
+                              ? 'Đang tạo...'
+                              : isWaitingVnPay
+                                ? 'Xem QR VNPAY'
+                                : 'QR VNPAY'}
+                          </span>
+                        </button>
+                      )}
+
+                      {isWaitingVnPay && (
+                        <button
+                          type="button"
+                          disabled={cancellingVnPayId === order.id}
+                          onClick={() => handleCancelPendingVnPay(order.id)}
+                          className="px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-50 rounded-lg border border-amber-200 transition font-semibold"
+                          title="Hủy phiên chờ VNPAY để chuyển sang thu tiền mặt"
+                        >
+                          {cancellingVnPayId === order.id ? 'Đang hủy...' : 'Hủy chờ VNPAY'}
                         </button>
                       )}
 
@@ -490,13 +619,18 @@ export const StaffOrderKitchenPage: React.FC = () => {
                       {order.status !== 'CANCELLED' && order.status !== 'COMPLETED' && (
                         <button
                           type="button"
-                          disabled={isBusy}
+                          disabled={isBusy || isWaitingVnPay}
+                          title={
+                            isWaitingVnPay
+                              ? 'Đơn đang chờ thanh toán VNPAY. Vui lòng hủy chờ VNPAY trước khi hủy đơn.'
+                              : undefined
+                          }
                           onClick={() => {
                             if (window.confirm(`Xác nhận hủy đơn ${order.orderCode}?`)) {
                               handleUpdateStatus(order.id, 'CANCELLED');
                             }
                           }}
-                          className="px-3 py-1.5 text-xs text-rose-700 hover:text-rose-800 hover:bg-rose-50 rounded-lg border border-rose-200 transition font-semibold"
+                          className="px-3 py-1.5 text-xs text-rose-700 hover:text-rose-800 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg border border-rose-200 transition font-semibold"
                         >
                           <XCircle className="w-3.5 h-3.5 inline mr-1" />
                           Hủy đơn
@@ -553,9 +687,14 @@ export const StaffOrderKitchenPage: React.FC = () => {
                       {order.status === 'SERVED' && order.paymentStatus !== 'PAID' && (
                         <button
                           type="button"
-                          disabled={isBusy}
+                          disabled={isBusy || isWaitingVnPay}
                           onClick={() => handlePayCash(order.id)}
-                          className="px-3.5 py-1.5 bg-[#b84a28] hover:bg-[#963c20] text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center gap-1.5"
+                          title={
+                            isWaitingVnPay
+                              ? 'Đơn đang chờ thanh toán VNPAY. Vui lòng hủy chờ VNPAY trước khi thu tiền mặt.'
+                              : 'Xác nhận thu tiền mặt tại quầy'
+                          }
+                          className="px-3.5 py-1.5 bg-[#b84a28] hover:bg-[#963c20] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center gap-1.5"
                         >
                           <Banknote className="w-3.5 h-3.5" />
                           {isBusy ? 'Đang xử lý...' : 'Thu Tiền Mặt & Trả Bàn'}
@@ -582,6 +721,25 @@ export const StaffOrderKitchenPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Modal hiển thị mã QR thanh toán VNPAY tại quầy */}
+      <StaffVnPayQrModal
+        isOpen={!accessDenied && activeQrSession !== null}
+        onClose={handleCloseQrModal}
+        paymentUrl={activeQrSession?.paymentUrl || ''}
+        order={activeQrSession?.order || null}
+        onRefreshStatus={refresh}
+        onRegenerateQr={handleStaffCreateVnPayUrl}
+        onCancelPendingVnPay={handleCancelPendingVnPay}
+        onOpenInvoice={handleOpenQrInvoice}
+        regenerating={
+          activeQrSession !== null && vnpayLoadingId === activeQrSession.order.id
+        }
+        cancelling={
+          activeQrSession !== null && cancellingVnPayId === activeQrSession.order.id
+        }
+        refreshing={refreshing}
+      />
 
       {/* Modal xem trước và tải hóa đơn PDF */}
       <InvoicePreviewModal

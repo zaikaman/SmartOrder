@@ -260,6 +260,7 @@ public class VnPayService {
             }
             return PaymentCallbackResultDto.builder()
                     .success(false)
+                    .orderId(order.getId())
                     .orderCode(order.getOrderCode())
                     .txnRef(txnRef)
                     .amount(amount)
@@ -279,6 +280,7 @@ public class VnPayService {
             if (!samePayment) {
                 return PaymentCallbackResultDto.builder()
                         .success(false)
+                        .orderId(order.getId())
                         .orderCode(order.getOrderCode())
                         .txnRef(txnRef)
                         .ipnCode("99")
@@ -287,6 +289,7 @@ public class VnPayService {
             }
             return PaymentCallbackResultDto.builder()
                     .success(true)
+                    .orderId(order.getId())
                     .orderCode(order.getOrderCode())
                     .txnRef(txnRef)
                     .amount(amount)
@@ -302,6 +305,7 @@ public class VnPayService {
         if (order.getStatus() != OrderStatus.SERVED) {
             return PaymentCallbackResultDto.builder()
                     .success(false)
+                    .orderId(order.getId())
                     .orderCode(order.getOrderCode())
                     .txnRef(txnRef)
                     .ipnCode("99")
@@ -330,6 +334,7 @@ public class VnPayService {
 
         return PaymentCallbackResultDto.builder()
                 .success(success)
+                .orderId(order.getId())
                 .orderCode(order.getOrderCode())
                 .txnRef(txnRef)
                 .amount(amount)

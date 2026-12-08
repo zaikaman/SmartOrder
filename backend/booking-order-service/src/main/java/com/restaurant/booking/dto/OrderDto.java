@@ -35,6 +35,7 @@ public class OrderDto {
     private PaymentStatus paymentStatus;
     private String vnpTxnRef;
     private String vnpTransactionNo;
+    private Instant paymentExpiresAt;
     private Instant paidAt;
     private boolean emailSent;
     private String note;

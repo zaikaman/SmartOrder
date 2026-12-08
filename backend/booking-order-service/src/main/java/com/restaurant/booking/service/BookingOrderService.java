@@ -382,6 +382,25 @@ public class BookingOrderService {
     }
 
 
+    @Transactional
+    public OrderDto cancelPendingVnPay(Long orderId) {
+        ReservationOrder order = getOrderForUpdate(orderId);
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new IllegalStateException("Đơn hàng đã thanh toán hoàn tất, không thể hủy phiên chờ.");
+        }
+        if (order.getStatus() != OrderStatus.SERVED) {
+            throw new IllegalStateException("Chỉ có thể hủy phiên chờ thanh toán cho đơn đã phục vụ.");
+        }
+        if (order.getPaymentExpiresAt() == null) {
+            return toDto(order);
+        }
+        // Chỉ xóa hạn chờ để mở khóa thu tiền mặt hoặc tạo QR mới, giữ vnpTxnRef cũ để đối soát nếu callback về muộn
+        order.setPaymentExpiresAt(null);
+        ReservationOrder updated = orderRepository.save(order);
+        events.publishEvent(new OrdersChanged());
+        return toDto(updated);
+    }
+
     public OrderDto toDto(ReservationOrder order) {
         List<OrderItemDto> itemDtos = null;
         if (order.getItems() != null) {
@@ -414,6 +433,7 @@ public class BookingOrderService {
                 .paymentStatus(order.getPaymentStatus())
                 .vnpTxnRef(order.getVnpTxnRef())
                 .vnpTransactionNo(order.getVnpTransactionNo())
+                .paymentExpiresAt(order.getPaymentExpiresAt())
                 .paidAt(order.getPaidAt())
                 .emailSent(order.isEmailSent())
                 .note(order.getNote())

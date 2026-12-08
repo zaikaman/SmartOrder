@@ -110,6 +110,7 @@ class PaymentControllerTest {
         when(vnPayService.processPaymentReturn(any())).thenReturn(
                 PaymentCallbackResultDto.builder()
                         .success(true)
+                        .orderId(1L)
                         .orderCode("BV2026101401")
                         .responseCode("00")
                         .message("Giao dịch thanh toán thành công.")
@@ -122,6 +123,7 @@ class PaymentControllerTest {
                         .param("vnp_SecureHash", "hash123"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.orderId").value(1))
                 .andExpect(jsonPath("$.orderCode").value("BV2026101401"));
     }
 

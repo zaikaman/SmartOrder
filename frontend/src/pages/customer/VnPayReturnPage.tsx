@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
-import { CheckCircle2, XCircle, ArrowRight, FileText, ShoppingBag, Home, RefreshCw, CreditCard } from 'lucide-react';
+import { CheckCircle2, XCircle, ArrowRight, FileText, ShoppingBag, Home, RefreshCw, CreditCard, ClipboardList } from 'lucide-react';
 import { bookingApi } from '../../api/client';
 import { InvoicePreviewModal } from '../../components/common/InvoicePreviewModal';
+import { useAuthStore } from '../../store/useAuthStore';
 
 interface PaymentResultData {
   success: boolean;
+  orderId?: number;
   orderCode?: string;
   txnRef?: string;
   amount?: number;
@@ -19,6 +21,8 @@ interface PaymentResultData {
 export const VnPayReturnPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuthStore();
+  const isStaffOrAdmin = isAuthenticated && (user?.role === 'STAFF' || user?.role === 'ADMIN');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [result, setResult] = useState<PaymentResultData | null>(null);
@@ -31,6 +35,10 @@ export const VnPayReturnPage: React.FC = () => {
       paramsObj[key] = val;
     });
 
+    setResult(null);
+    setTargetOrderId(null);
+    setShowInvoiceModal(false);
+
     if (Object.keys(paramsObj).length === 0) {
       setResult({
         success: false,
@@ -40,26 +48,21 @@ export const VnPayReturnPage: React.FC = () => {
       return;
     }
 
+    let cancelled = false;
+    setLoading(true);
+
     // Gửi request xác minh chữ ký và xử lý kết quả callback từ VNPAY
     bookingApi
       .get<PaymentResultData>('/payments/vnpay/return', {
         params: paramsObj,
       })
       .then((res) => {
+        if (cancelled) return;
         setResult(res.data);
         setLoading(false);
-
-        // Lấy thông tin order nếu có để phục vụ xuất hóa đơn PDF
-        if (res.data.orderCode) {
-          bookingApi.get('/orders/my').then((ordersRes) => {
-            const found = ordersRes.data?.find((o: any) => o.orderCode === res.data.orderCode);
-            if (found) {
-              setTargetOrderId(found.id);
-            }
-          }).catch(() => {});
-        }
       })
       .catch((err) => {
+        if (cancelled) return;
         console.error('Lỗi khi xác thực callback VNPAY:', err);
         setResult({
           success: false,
@@ -67,7 +70,47 @@ export const VnPayReturnPage: React.FC = () => {
         });
         setLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams]);
+
+  // Chỉ gán orderId tải PDF khi có quyền xem hóa đơn (STAFF/ADMIN hoặc đúng chủ đơn)
+  useEffect(() => {
+    if (!isAuthenticated || !result?.success) {
+      setTargetOrderId(null);
+      return;
+    }
+
+    if (isStaffOrAdmin) {
+      setTargetOrderId(result.orderId ?? null);
+      return;
+    }
+
+    if (!result.orderCode) {
+      setTargetOrderId(null);
+      return;
+    }
+
+    let cancelled = false;
+    bookingApi
+      .get('/orders/my')
+      .then((ordersRes) => {
+        if (cancelled) return;
+        const found = Array.isArray(ordersRes.data)
+          ? ordersRes.data.find((o: any) => o.orderCode === result.orderCode)
+          : undefined;
+        setTargetOrderId(found ? found.id : null);
+      })
+      .catch(() => {
+        if (!cancelled) setTargetOrderId(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [result, isAuthenticated, isStaffOrAdmin]);
 
   const formatCurrency = (val?: number) => {
     if (!val) return '0 đ';
@@ -112,10 +155,16 @@ export const VnPayReturnPage: React.FC = () => {
                 Giao Dịch Thành Công
               </span>
               <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#462c1a]">
-                Thanh Toán Đơn Hàng Thành Công
+                {isStaffOrAdmin
+                  ? 'Ghi Nhận Thanh Toán VNPAY Thành Công'
+                  : 'Thanh Toán Đơn Hàng Thành Công'}
               </h1>
               <p className="text-sm text-[#7d6756]">
-                Cảm ơn Quý khách! Đơn hàng của bạn đã được thanh toán và chuyển tiếp đến nhà bếp Bếp Việt.
+                {isStaffOrAdmin
+                  ? `Đơn hàng ${result.orderCode ? `#${result.orderCode} ` : ''}đã được thanh toán hoàn tất và cập nhật trạng thái bàn trên hệ thống.`
+                  : isAuthenticated
+                    ? 'Cảm ơn Quý khách! Hóa đơn tại Bếp Việt đã được thanh toán hoàn tất.'
+                    : 'Cảm ơn Quý khách! Hóa đơn tại Bếp Việt đã được thanh toán hoàn tất. Quý khách có thể đóng trang này hoặc thông báo cho nhân viên tại quầy.'}
               </p>
             </div>
 
@@ -155,7 +204,7 @@ export const VnPayReturnPage: React.FC = () => {
 
             {/* Actions */}
             <div className="space-y-3 pt-2">
-              {targetOrderId && (
+              {isAuthenticated && targetOrderId && (
                 <button
                   type="button"
                   onClick={() => setShowInvoiceModal(true)}
@@ -166,15 +215,27 @@ export const VnPayReturnPage: React.FC = () => {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => navigate('/my-orders')}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-[#6d492f] text-white hover:bg-[#533722] shadow-sm transition"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Xem Đơn Hàng Của Tôi</span>
-                <ArrowRight className="w-4 h-4 ml-1" />
-              </button>
+              {isStaffOrAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/staff/orders')}
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-[#6d492f] text-white hover:bg-[#533722] shadow-sm transition"
+                >
+                  <ClipboardList className="w-4 h-4" />
+                  <span>Quay Lại Quản Lý Đơn & Bếp</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </button>
+              ) : isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/my-orders')}
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-[#6d492f] text-white hover:bg-[#533722] shadow-sm transition"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Xem Đơn Hàng Của Tôi</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </button>
+              ) : null}
 
               <Link
                 to="/"
@@ -217,14 +278,29 @@ export const VnPayReturnPage: React.FC = () => {
 
             {/* Actions */}
             <div className="space-y-3 pt-2">
-              <button
-                type="button"
-                onClick={() => navigate('/my-orders')}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-[#6d492f] text-white hover:bg-[#533722] shadow-sm transition"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>Thực Hiện Thanh Toán Lại</span>
-              </button>
+              {isStaffOrAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/staff/orders')}
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-[#6d492f] text-white hover:bg-[#533722] shadow-sm transition"
+                >
+                  <ClipboardList className="w-4 h-4" />
+                  <span>Quay Lại Quản Lý Đơn & Bếp</span>
+                </button>
+              ) : isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/my-orders')}
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm bg-[#6d492f] text-white hover:bg-[#533722] shadow-sm transition"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>Thực Hiện Thanh Toán Lại</span>
+                </button>
+              ) : (
+                <p className="text-center text-xs text-[#7d6756] px-2">
+                  Vui lòng thử quét lại mã QR mới hoặc liên hệ nhân viên tại quầy để được hỗ trợ thanh toán.
+                </p>
+              )}
 
               <Link
                 to="/"

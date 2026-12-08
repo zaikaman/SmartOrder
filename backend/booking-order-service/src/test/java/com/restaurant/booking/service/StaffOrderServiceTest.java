@@ -185,4 +185,36 @@ class StaffOrderServiceTest {
         assertEquals(OrderStatus.COMPLETED, result.getStatus());
         verify(catalogTableClient, never()).updateTableStatus(5L, "AVAILABLE");
     }
+
+    @Test
+    @DisplayName("Nhân viên hủy phiên chờ thanh toán VNPAY để mở khóa thu tiền mặt nhưng giữ mã đối soát")
+    void testCancelPendingVnPaySuccess() {
+        mockOrder.setStatus(OrderStatus.SERVED);
+        mockOrder.setPaymentStatus(PaymentStatus.UNPAID);
+        mockOrder.setVnpTxnRef("BV2026101801_abc123");
+        mockOrder.setPaymentExpiresAt(Instant.now().plusSeconds(600));
+        when(orderRepository.findForUpdate(10L)).thenReturn(Optional.of(mockOrder));
+        when(orderRepository.save(any(ReservationOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderDto result = bookingOrderService.cancelPendingVnPay(10L);
+
+        assertEquals("BV2026101801_abc123", result.getVnpTxnRef());
+        assertNull(result.getPaymentExpiresAt());
+        assertNull(mockOrder.getPaymentExpiresAt());
+        verify(orderRepository).save(mockOrder);
+    }
+
+    @Test
+    @DisplayName("Không cho hủy phiên chờ VNPAY khi đơn hàng đã thanh toán")
+    void testCancelPendingVnPayThrowsWhenPaid() {
+        mockOrder.setStatus(OrderStatus.COMPLETED);
+        mockOrder.setPaymentStatus(PaymentStatus.PAID);
+        when(orderRepository.findForUpdate(10L)).thenReturn(Optional.of(mockOrder));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> bookingOrderService.cancelPendingVnPay(10L));
+
+        assertTrue(ex.getMessage().contains("đã thanh toán"));
+        verify(orderRepository, never()).save(any(ReservationOrder.class));
+    }
 }

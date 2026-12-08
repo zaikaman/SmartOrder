@@ -199,6 +199,7 @@ class VnPayServiceTest {
         PaymentCallbackResultDto result = vnPayService.processPaymentReturn(params);
 
         assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getOrderId()).isEqualTo(1L);
         assertThat(result.getOrderCode()).isEqualTo("BV2026101401");
         assertThat(mockOrder.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
         assertThat(mockOrder.getStatus()).isEqualTo(OrderStatus.COMPLETED);

@@ -111,6 +111,8 @@ export interface ReservationOrder {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   vnpTxnRef?: string;
+  vnpTransactionNo?: string;
+  paymentExpiresAt?: string;
   paidAt?: string;
   emailSent: boolean;
   note?: string;

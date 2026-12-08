@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 public class PaymentCallbackResultDto {
 
     private boolean success;
+    private Long orderId;
     private String orderCode;
     private String txnRef;
     private BigDecimal amount;
