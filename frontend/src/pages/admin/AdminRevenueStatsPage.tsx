@@ -3,8 +3,10 @@ import { bookingApi } from '../../api/client';
 import { RevenueStatisticsResponse } from '../../types';
 import { DollarSign, ShoppingBag, CheckCircle, TrendingUp, Award, Printer, RefreshCw } from 'lucide-react';
 
+const formatReportPeriod = (period: string) => period.split('-').reverse().join('/');
+
 export const AdminRevenueStatsPage: React.FC = () => {
-  const [stats, setStats] = useState<RevenueStatisticsResponse | null>(null);
+  const [report, setReport] = useState<{ stats: RevenueStatisticsResponse; from: string; to: string } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -19,10 +21,10 @@ export const AdminRevenueStatsPage: React.FC = () => {
     try {
       setLoading(true);
       setError(false);
-      const res = await bookingApi.get('/admin/statistics/revenue', {
+      const res = await bookingApi.get<RevenueStatisticsResponse>('/admin/statistics/revenue', {
         params: { from: start || undefined, to: end || undefined },
       });
-      setStats(res.data);
+      setReport({ stats: res.data, from: start, to: end });
     } catch (err) {
       console.error('Lỗi khi tải số liệu thống kê doanh thu:', err);
       setError(true);
@@ -35,10 +37,8 @@ export const AdminRevenueStatsPage: React.FC = () => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
   };
 
-  const handlePrintReport = () => {
-    window.print();
-  };
-
+  const stats = report?.stats;
+  const canPrint = Boolean(report) && !loading && !error;
   const activeRevenueList = chartView === 'DATE' ? (stats?.revenueByDate || []) : (stats?.revenueByMonth || []);
   const maxRevenue = activeRevenueList.length > 0
     ? Math.max(...activeRevenueList.map(item => item.revenue), 1)
@@ -49,32 +49,45 @@ export const AdminRevenueStatsPage: React.FC = () => {
     : 0;
 
   return (
-    <div className="min-h-screen bg-[#faf7f2] py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="revenue-report min-h-screen bg-[#faf7f2] py-8 px-4 sm:px-6 lg:px-8 print:min-h-0 print:bg-white print:p-0">
+      <div className="max-w-7xl mx-auto space-y-6 print:max-w-none print:space-y-4">
 
         {/* Tiêu đề & Nút in báo cáo */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#e8dbce] pb-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#e8dbce] pb-6 print:block print:pb-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 print:hidden">
               <span className="text-xs font-bold uppercase tracking-widest text-[#a85832]">Phân Hệ Quản Trị</span>
               <span className="text-xs text-[#b8a594]">/</span>
               <span className="text-xs font-semibold text-[#6d492f]">Báo Cáo Hoạt Động</span>
             </div>
-            <h1 className="font-serif text-3xl font-extrabold text-[#3a2012] mt-1">Bảng Điều Khiển Thống Kê Doanh Thu</h1>
-            <p className="text-xs text-[#7d6756] mt-0.5">Phân tích dòng tiền kinh doanh, tỷ lệ hoàn tất đơn đặt bàn và danh mục các món ăn được thực khách ưa chuộng nhất.</p>
+            <h1 className="font-serif text-3xl font-extrabold text-[#3a2012] mt-1">
+              <span className="print:hidden">Bảng Điều Khiển Thống Kê Doanh Thu</span>
+              <span className="hidden print:inline">Báo cáo doanh thu Bếp Việt</span>
+            </h1>
+            <p className="text-xs text-[#7d6756] mt-0.5 print:hidden">Phân tích dòng tiền kinh doanh, tỷ lệ hoàn tất đơn đặt bàn và danh mục các món ăn được thực khách ưa chuộng nhất.</p>
+            {canPrint && report && (
+              <p className="hidden text-sm print:block">
+                {[
+                  report.from && `Từ ngày ${formatReportPeriod(report.from)}`,
+                  report.to && `Đến ngày ${formatReportPeriod(report.to)}`,
+                ].filter(Boolean).join(' · ') || 'Toàn bộ thời gian'}
+              </p>
+            )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 print:hidden">
             <button
+              disabled={loading}
               onClick={() => void fetchStatistics()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf5ef] text-[#6d492f] text-xs font-bold rounded-xl border border-[#d9c7b6] transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#faf5ef] text-[#6d492f] text-xs font-bold rounded-xl border border-[#d9c7b6] transition disabled:opacity-60"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Làm Mới</span>
             </button>
             <button
-              onClick={handlePrintReport}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#8b3d1b] hover:bg-[#723216] text-white text-xs font-bold rounded-xl shadow-sm transition hover:shadow"
+              disabled={!canPrint}
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#8b3d1b] hover:bg-[#723216] text-white text-xs font-bold rounded-xl shadow-sm transition hover:shadow disabled:opacity-60"
             >
               <Printer className="w-4 h-4" />
               <span>In Báo Cáo</span>
@@ -82,7 +95,7 @@ export const AdminRevenueStatsPage: React.FC = () => {
           </div>
         </div>
 
-        <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+        <form className="flex flex-wrap items-end gap-3 print:hidden" onSubmit={(event) => {
           event.preventDefault();
           void fetchStatistics();
         }}>
@@ -122,7 +135,7 @@ export const AdminRevenueStatsPage: React.FC = () => {
         ) : (
           <>
             {/* 4 Thẻ KPI Hàng Đầu */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print:grid-cols-2 print:gap-2 print:break-inside-avoid print:[&>div]:p-3">
               <div className="bg-white p-5 rounded-2xl border border-[#e8dbce] shadow-xs space-y-2">
                 <div className="flex items-center justify-between text-[#8b3d1b]">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#7d6756]">Tổng Doanh Thu</span>
@@ -180,17 +193,20 @@ export const AdminRevenueStatsPage: React.FC = () => {
             </div>
 
             {/* Khung Biểu Đồ Doanh Thu & Top Món Bán Chạy */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 print:block print:space-y-4">
 
               {/* Biểu đồ Doanh Thu Theo Thời Gian (2/3 cột) */}
-              <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-[#e8dbce] shadow-sm space-y-5">
+              <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-[#e8dbce] shadow-sm space-y-5 print:border-0 print:p-0 print:shadow-none print:space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div>
-                    <h3 className="font-serif text-lg font-bold text-[#3a2012]">Biểu Đồ Tăng Trưởng Doanh Thu</h3>
-                    <p className="text-[11px] text-[#8c7767]">Dòng tiền theo chu kỳ kinh doanh tại nhà hàng</p>
+                    <h3 className="font-serif text-lg font-bold text-[#3a2012] print:break-after-avoid">
+                      <span className="print:hidden">Biểu Đồ Tăng Trưởng Doanh Thu</span>
+                      <span className="hidden print:inline">Doanh thu theo {chartView === 'DATE' ? 'ngày' : 'tháng'}</span>
+                    </h3>
+                    <p className="text-[11px] text-[#8c7767] print:hidden">Dòng tiền theo chu kỳ kinh doanh tại nhà hàng</p>
                   </div>
 
-                  <div className="flex items-center bg-[#faf5ef] p-1 rounded-xl border border-[#ebdccb] text-xs">
+                  <div className="flex items-center bg-[#faf5ef] p-1 rounded-xl border border-[#ebdccb] text-xs print:hidden">
                     <button
                       onClick={() => setChartView('DATE')}
                       className={`px-3 py-1 rounded-lg font-bold transition ${
@@ -215,11 +231,11 @@ export const AdminRevenueStatsPage: React.FC = () => {
                 </div>
 
                 {activeRevenueList.length === 0 ? (
-                  <div className="h-64 flex items-center justify-center text-xs text-[#8c7767]">
+                  <div className="h-64 flex items-center justify-center text-xs text-[#8c7767] print:block print:h-auto">
                     Chưa có lịch sử doanh thu cho khoảng thời gian này.
                   </div>
                 ) : (
-                  <div className="h-64 flex items-stretch gap-3 pt-8 pb-2 px-2 overflow-x-auto border-b border-[#ebdccb]">
+                  <div className="h-64 flex items-stretch gap-3 pt-8 pb-2 px-2 overflow-x-auto border-b border-[#ebdccb] print:hidden">
                     {activeRevenueList.map((item) => {
                       const heightPercent = Math.max((item.revenue / maxRevenue) * 100, 8);
                       return (
@@ -246,29 +262,54 @@ export const AdminRevenueStatsPage: React.FC = () => {
                     })}
                   </div>
                 )}
-                <div className="flex items-center justify-between text-[11px] text-[#8c7767] pt-1">
+                {activeRevenueList.length > 0 && (
+                  <table className="hidden w-full text-left text-xs print:table">
+                    <thead>
+                      <tr className="border-b border-stone-300">
+                        <th scope="col" className="py-1">{chartView === 'DATE' ? 'Ngày' : 'Tháng'}</th>
+                        <th scope="col" className="py-1 text-right">Số đơn</th>
+                        <th scope="col" className="py-1 text-right">Doanh thu</th>
+                        <th scope="col" className="w-1/4 py-1 pl-4">So với mức cao nhất</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activeRevenueList.map((item) => (
+                        <tr key={item.period} className="border-b border-stone-200 print:break-inside-avoid">
+                          <th scope="row" className="py-1 font-normal">{formatReportPeriod(item.period)}</th>
+                          <td className="py-1 text-right">{item.orderCount}</td>
+                          <td className="py-1 text-right">{formatCurrency(item.revenue)}</td>
+                          <td className="py-1 pl-4">
+                            <div aria-hidden="true" className="border-t-4 border-[#8b3d1b]"
+                              style={{ width: `${Math.max(0, item.revenue / maxRevenue) * 100}%` }} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                <div className="flex items-center justify-between text-[11px] text-[#8c7767] pt-1 print:hidden">
                   <span>Khoảng thời gian ghi nhận</span>
                   <span>Đơn vị tính: VNĐ</span>
                 </div>
               </div>
 
               {/* Bảng Top Món Ăn Bán Chạy Nhất (1/3 cột) */}
-              <div className="bg-white p-6 rounded-2xl border border-[#e8dbce] shadow-sm space-y-4">
-                <div className="border-b border-[#f0e6da] pb-3">
+              <div className="bg-white p-6 rounded-2xl border border-[#e8dbce] shadow-sm space-y-4 print:border-0 print:p-0 print:shadow-none print:space-y-2">
+                <div className="border-b border-[#f0e6da] pb-3 print:break-after-avoid print:pb-1">
                   <h3 className="font-serif text-lg font-bold text-[#3a2012]">Món Ăn Ưa Chuộng</h3>
                   <p className="text-[11px] text-[#8c7767]">Top món ăn bán chạy nhất theo số lượng</p>
                 </div>
 
                 {stats.topSellingItems.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-[#8c7767]">
+                  <div className="p-8 text-center text-xs text-[#8c7767] print:p-0 print:text-left">
                     Chưa có đơn hàng hoàn thành để tổng kết món bán chạy.
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-3 print:space-y-1">
                     {stats.topSellingItems.map((item, index) => (
                       <div
                         key={item.name}
-                        className="p-3 bg-[#faf5ef] rounded-xl border border-[#ebdccb] flex items-center justify-between gap-3 text-xs"
+                        className="p-3 bg-[#faf5ef] rounded-xl border border-[#ebdccb] flex items-center justify-between gap-3 text-xs print:break-inside-avoid print:px-2 print:py-1"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
@@ -282,8 +323,8 @@ export const AdminRevenueStatsPage: React.FC = () => {
                           }`}>
                             {index + 1}
                           </span>
-                          <div className="truncate">
-                            <div className="font-bold text-[#3a2012] truncate">{item.name}</div>
+                          <div className="truncate print:whitespace-normal">
+                            <div className="font-bold text-[#3a2012] truncate print:whitespace-normal print:break-words">{item.name}</div>
                             <div className="text-[10px] text-[#8c7767]">{item.quantity} phần đã phục vụ</div>
                           </div>
                         </div>

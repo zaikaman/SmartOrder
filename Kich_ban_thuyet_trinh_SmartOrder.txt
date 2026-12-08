@@ -87,8 +87,8 @@ Nếu chưa biết gọi món nào, em có thể nhờ trợ lý gợi ý mâm c
 Đó là phần xem và chọn món. Để minh họa đặt bàn trước bằng tài khoản thành viên, em xin mời bạn Sang ạ.
 
 2. Khách thành viên | Nguyễn Hoàng Sang | 05:25 - 06:50
-[Ở Sơ đồ bàn, chọn ngày hôm nay và giờ trong 5 phút tới. Chọn bàn trống, đặt bàn kèm một món và giữ mã đơn.]
-Em chọn giờ dùng bữa, số lượng khách và một bàn còn chỗ vào giờ đó. Hệ thống kiểm tra lại lịch bàn khi em gửi yêu cầu.
+[Ở trang Đặt bàn trước, chọn ngày hôm nay và giờ trong 5 phút tới. Chọn bàn trống, đặt bàn kèm một món (giao diện ghi "Thanh toán sau khi dùng bữa") và giữ mã đơn.]
+Em chọn giờ dùng bữa, số lượng khách và một bàn còn chỗ vào giờ đó. Hệ thống kiểm tra lại lịch bàn khi em gửi yêu cầu, chưa thu tiền trước vì khách thanh toán sau khi dùng bữa.
 [Để mở sẵn Lịch sử đơn và URL QR của đúng bàn. Chuyển cho nhân viên.]
 Em đã nhận được mã đặt bàn. Bạn Thịnh sẽ dùng mã này để tìm đơn và tiếp nhận khách.
 
@@ -97,8 +97,8 @@ Em đã nhận được mã đặt bàn. Bạn Thịnh sẽ dùng mã này để
 Khi khách đến, nhân viên xác nhận nhận bàn trên chính đơn đã đặt. Bàn chuyển sang đang phục vụ.
 [Sang mở lại QR của bàn vừa nhận, thêm một món và gửi. Thịnh chỉ món mới trên cùng mã đơn ở KDS.]
 Món gọi thêm xuất hiện trên đơn đang phục vụ. Bếp chuyển đơn sang Đang nấu, rồi Đã phục vụ xong.
-[Chuyển hai trạng thái. Sau đó thu tiền mặt trên KDS hoặc để Sang mở VNPAY Sandbox ở Lịch sử đơn nếu đã chuẩn bị. Mở PDF của cùng đơn.]
-Sau khi phục vụ, khách thanh toán và mở hóa đơn PDF. Nhân viên kiểm tra bàn đã sẵn sàng cho lượt tiếp theo.
+[Chuyển hai trạng thái. Sau đó Thịnh bấm thu tiền mặt hoặc bật nút QR VNPAY ngay trên KDS cho khách quét (hoặc Sang mở VNPAY Sandbox ở Lịch sử đơn nếu đã chuẩn bị). Khi chuyển PAID, mở PDF của cùng đơn.]
+Sau khi phục vụ, nhân viên có thể thu tiền mặt hoặc bật mã QR VNPAY tại quầy cho khách quét. Hệ thống tự cập nhật đã thanh toán qua WebSocket và mở hóa đơn PDF, đồng thời giải phóng bàn cho lượt tiếp theo.
 
 4. Quản trị viên | Cả nhóm | 08:00 - 09:30
 [Mạnh mở /admin/menu hoặc /admin/tables. Sang mở /admin/stats, chọn khoảng ngày có hôm nay rồi bấm Xem báo cáo.]
@@ -125,7 +125,7 @@ D | Tài khoản quản trị | /admin/menu và /admin/stats
 Chuẩn bị tài khoản riêng cho từng vai trò theo README. Chọn một bàn trống vào giờ quay demo, kiểm tra đăng nhập và chuẩn bị một hóa đơn từ môi trường trình diễn để dự phòng.
 
 Phương án dự phòng
-- Nếu chưa sẵn sàng thử VNPAY, dùng tiền mặt cho đơn demo. Nếu đã mở giao dịch mà cổng chậm, dùng hóa đơn đã chuẩn bị để trình chiếu.
+- Nếu chưa sẵn sàng thử VNPAY hoặc khách đổi ý khi đang bật mã QR tại quầy, bấm Hủy chờ VNPAY (cancel-vnpay) để mở khóa và dùng tiền mặt cho đơn demo. Nếu cổng VNPAY phản hồi chậm, dùng hóa đơn đã chuẩn bị để trình chiếu.
 - Mất kết nối cập nhật trực tiếp: dùng nút Làm mới và nói rõ màn hình đang lấy lại dữ liệu.
 - Gemini không phản hồi: nếu có kết quả từ bộ quy tắc sẵn có, nói rõ đây là gợi ý dự phòng. Nếu vẫn chậm, chọn một món thủ công để tiếp tục demo giỏ hàng.
 - Email hoặc tải ảnh gặp lỗi: dùng hóa đơn hoặc món có sẵn để tiếp tục phần chính.
@@ -162,11 +162,11 @@ Tài khoản nằm trong auth_db, thực đơn và bàn trong catalog_db, còn �
 [Mở backend/mysql, cấu hình từng dịch vụ và docker-compose.yml.]
 
 VNPAY, email và hóa đơn được xử lý ở đâu?
-Dịch vụ đơn hàng gửi email xác nhận khi tạo đặt chỗ. Chỉ tạo giao dịch sau khi đơn đã phục vụ. Khi VNPAY Sandbox trả kết quả, backend kiểm tra chữ ký HMAC-SHA512, mã giao dịch và số tiền. Báo cáo dùng thời điểm thanh toán. Khách tải hóa đơn PDF sau khi đơn đã trả tiền.
-[Mở booking-order-service: VnPayService.java, EmailNotificationService.java và PdfInvoiceService.java.]
+Đơn mới khởi tạo chưa thanh toán (payment_method để NULL) và email xác nhận hiển thị "Thanh toán sau khi dùng bữa". Chỉ sau khi đơn đã phục vụ (SERVED), khách có thể tự trả VNPAY hoặc nhân viên bấm tạo QR VNPAY tại quầy (khóa thu tiền mặt trong lúc phiên chờ còn hạn và hỗ trợ hủy chờ qua cancel-vnpay). Khi VNPAY Sandbox trả kết quả, backend kiểm tra chữ ký HMAC-SHA512, mã giao dịch và số tiền rồi mới ghi nhận phương thức VNPAY (hoặc CASH khi thu tiền mặt); trang kết quả VNPAY hiển thị nút hóa đơn PDF theo đúng vai trò và chủ đơn.
+[Mở booking-order-service: BookingOrderService.java, StaffOrderController.java, VnPayService.java, EmailNotificationService.java và PdfInvoiceService.java.]
 
 Tra nhanh khi cần mở mã nguồn
 - QR và AI: QrTableOrderPage.tsx, AiFoodAssistantModal.tsx, AiRecommendationService.java.
-- Đặt bàn, thanh toán và hóa đơn: BookingAndOrderPage.tsx, VnPayReturnPage.tsx, MyOrdersHistoryPage.tsx, PaymentController.java.
+- Đặt bàn, thanh toán và hóa đơn: BookingAndOrderPage.tsx, StaffVnPayQrModal.tsx, paymentDisplay.ts, VnPayReturnPage.tsx, MyOrdersHistoryPage.tsx, PaymentController.java.
 - Bếp và bàn: StaffOrderKitchenPage.tsx, StaffTableManagementPage.tsx, StaffOrderController.java, StaffTableController.java.
 - Quản trị: AdminMenuManagementPage.tsx, AdminTableQrPage.tsx, AdminUsersPage.tsx, AdminRevenueStatsPage.tsx, QrCodeGeneratorService.java, StatisticsService.java.

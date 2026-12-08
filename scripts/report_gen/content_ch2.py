@@ -113,8 +113,9 @@ def build_chapter_2(doc):
         ["total_amount", "DECIMAL(12,2)", "NOT NULL", "Tổng giá trị thanh toán của đơn hàng (VNĐ)"],
         ["status", "VARCHAR(20)", "NOT NULL", "Trạng thái xử lý: PENDING, CONFIRMED, PREPARING, SERVED, COMPLETED, CANCELLED"],
         ["payment_status", "VARCHAR(20)", "NOT NULL", "Trạng thái thanh toán: UNPAID, PAID, FAILED, REFUNDED"],
-        ["payment_method", "VARCHAR(20)", "NOT NULL", "Phương thức thanh toán: VNPAY (Trực tuyến) hoặc CASH (Tiền mặt)"],
-        ["vnpay_txn_ref", "VARCHAR(50)", "NULLABLE", "Mã giao dịch đối soát trả về từ cổng thanh toán VNPAY"],
+        ["payment_method", "VARCHAR(20)", "NULLABLE", "Phương thức thực tế khi đã thu tiền: CASH hoặc VNPAY (mặc định NULL khi đơn mới / UNPAID / FAILED)"],
+        ["vnp_txn_ref", "VARCHAR(64)", "NULLABLE", "Mã tham chiếu tạo khi mở giao dịch VNPAY (lưu vết đối soát kể cả khi hủy phiên chờ)"],
+        ["payment_expires_at", "TIMESTAMP", "NULLABLE", "Thời điểm hết hạn phiên chờ quét QR VNPAY tại quầy (khóa tạm thu tiền mặt/hủy đơn)"],
         ["contact_name", "VARCHAR(120)", "NOT NULL", "Họ tên người liên hệ nhận bàn"],
         ["contact_phone", "VARCHAR(20)", "NOT NULL", "Số điện thoại người liên hệ"],
         ["contact_email", "VARCHAR(120)", "NULLABLE", "Email nhận biên nhận hóa đơn điện tử"],
@@ -239,15 +240,15 @@ def build_chapter_2(doc):
     add_picture_with_caption(doc, "docs/report_assets/ui_screens/hinh_14_user_register.png",
                              "Hình 14: Giao diện người dùng - Đăng ký tài khoản khách hàng")
 
-    add_body_p(doc, "Trang Đặt bàn trước trực tuyến cho phép thực khách chọn ngày giờ dùng bữa, số lượng người, lựa chọn bàn ưng ý và chọn trước thực đơn món ăn:", "g) ")
+    add_body_p(doc, "Trang Đặt bàn trước trực tuyến cho phép thực khách chọn ngày giờ dùng bữa, số lượng người, lựa chọn bàn ưng ý và chọn trước thực đơn món ăn với thông báo \"Thanh toán sau khi dùng bữa\" và tổng tiền dự kiến:", "g) ")
     add_picture_with_caption(doc, "docs/report_assets/ui_screens/hinh_15_user_booking.png",
                              "Hình 15: Giao diện người dùng - Đặt bàn trước và chọn thực đơn")
 
-    add_body_p(doc, "Trang Giỏ hàng hiển thị chi tiết các món ăn đã chọn, tổng chi phí tạm tính và các tùy chọn phương thức thanh toán linh hoạt:", "h) ")
+    add_body_p(doc, "Trang Giỏ hàng hiển thị chi tiết các món ăn đã chọn và tổng tiền dự kiến thanh toán sau khi dùng bữa:", "h) ")
     add_picture_with_caption(doc, "docs/report_assets/ui_screens/hinh_16_user_cart.png",
-                             "Hình 16: Giao diện người dùng - Giỏ hàng và tiến hành thanh toán")
+                             "Hình 16: Giao diện người dùng - Giỏ hàng và xác nhận gọi món")
 
-    add_body_p(doc, "Trang Tiếp nhận kết quả thanh toán trực tuyến từ cổng VNPAY hiển thị thông tin biên nhận thanh toán thành công và mã giao dịch đối soát:", "i) ")
+    add_body_p(doc, "Trang Tiếp nhận kết quả thanh toán trực tuyến từ cổng VNPAY hiển thị mã giao dịch đối soát và phân tách nút thao tác theo vai trò (khách vãng lai quét QR chỉ xem biên nhận; khách đã đăng nhập mở PDF nếu đúng đơn; nhân viên/quản trị viên mở PDF qua orderId và quay lại Bếp KDS):", "i) ")
     add_picture_with_caption(doc, "docs/report_assets/ui_screens/hinh_17_user_vnpay_return.png",
                              "Hình 17: Giao diện người dùng - Tiếp nhận kết quả thanh toán VNPAY")
 

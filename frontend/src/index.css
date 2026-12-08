@@ -15,6 +15,25 @@
   }
 }
 
+@media print {
+  html:has(.revenue-report),
+  body:has(.revenue-report) {
+    min-height: 0;
+    overflow: visible;
+    background: white;
+  }
+
+  #root > div:has(.revenue-report) {
+    display: block;
+    min-height: 0;
+    background: white;
+  }
+
+  #root > div:has(.revenue-report) > :is(header, footer) {
+    display: none;
+  }
+}
+
 /* Hide scrollbar for category tabs */
 .scrollbar-none::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
