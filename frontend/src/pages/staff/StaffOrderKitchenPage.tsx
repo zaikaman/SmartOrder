@@ -194,7 +194,7 @@ export const StaffOrderKitchenPage: React.FC = () => {
     setSuccessMessage(null);
     try {
       await bookingApi.post('/staff/orders/' + orderId + '/check-in');
-      setSuccessMessage('Đã nhận bàn. Khách có thể gọi thêm món từ mã QR của bàn này.');
+      setSuccessMessage('Đã nhận bàn. Khách có thể gọi món từ Lịch sử đặt bàn hoặc mã QR.');
       await refresh();
     } catch (err) {
       alert(isAxiosError<{ message?: string }>(err)
@@ -651,7 +651,7 @@ export const StaffOrderKitchenPage: React.FC = () => {
                           onClick={() => handleUpdateStatus(order.id, 'CONFIRMED')}
                           className="px-3.5 py-1.5 bg-[#6d492f] hover:bg-[#533722] text-white text-xs font-bold rounded-xl transition shadow-sm"
                         >
-                          {isBusy ? 'Đang cập nhật...' : 'Xác Nhận Đơn'}
+                          {isBusy ? 'Đang cập nhật...' : 'Xác nhận đặt bàn'}
                         </button>
                       )}
 

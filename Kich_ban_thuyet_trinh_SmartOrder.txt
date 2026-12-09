@@ -5,76 +5,84 @@ Kịch bản thuyết trình và demo
 I. LỜI THOẠI THEO SLIDE
 
 Lịch trình 10 phút
-00:00 - 04:15 | Slide 1-15 | Đinh Phúc Thịnh
-04:15 - 05:25 | Demo khách chưa đăng nhập | Trịnh Thế Mạnh
-05:25 - 06:50 | Demo khách thành viên | Nguyễn Hoàng Sang
-06:50 - 08:00 | Demo nhân viên | Đinh Phúc Thịnh
-08:00 - 09:30 | Demo quản trị viên | Cả nhóm
-09:30 - 09:45 | Slide 16, kết luận | Đinh Phúc Thịnh
-09:45 - 10:00 | Thời gian dự phòng
+00:00 - 04:35 | Slide 1-17 | Đinh Phúc Thịnh
+04:35 - 05:40 | Demo khách chưa đăng nhập | Trịnh Thế Mạnh
+05:40 - 07:00 | Demo khách thành viên | Nguyễn Hoàng Sang
+07:00 - 08:10 | Demo nhân viên | Đinh Phúc Thịnh
+08:10 - 09:35 | Demo quản trị viên | Cả nhóm
+09:35 - 09:50 | Slide 18, kết luận | Đinh Phúc Thịnh
+09:50 - 10:00 | Thời gian dự phòng
 
-Dùng cùng Bao_cao_SmartOrder.pptx. Các dòng trong ngoặc vuông là nhắc thao tác. Phần III và IV dùng để chuẩn bị và trả lời vấn đáp.
+Dùng cùng Bao_cao_SmartOrder.pptx (18 slide). Các dòng trong ngoặc vuông là nhắc thao tác. Phần III và IV dùng để chuẩn bị và trả lời vấn đáp.
 
-Slide 01 | Mở đầu | 00:00 - 00:20
+Slide 01 | Mở đầu | 00:00 - 00:18
 Em chào thầy Nguyễn Thanh Phước ạ. Em là Đinh Phúc Thịnh. Cùng thực hiện đồ án với em có bạn Trịnh Thế Mạnh và bạn Nguyễn Hoàng Sang. Hôm nay, nhóm em xin trình bày SmartOrder, hệ thống đặt bàn và gọi món cho nhà hàng Bếp Việt.
 
-Slide 02 | Bài toán của nhà hàng | 00:20 - 00:45
+Slide 02 | Bài toán của nhà hàng | 00:18 - 00:40
 Vào giờ đông khách, nếu ghi món bằng tay thì nhân viên dễ ghi nhầm. Nếu theo dõi bàn bằng sổ, hai khách có thể đặt cùng một bàn. Khâu tính tiền cũng dễ bị dồn, còn quản lý phải gom số liệu từ nhiều chỗ. Nhóm em làm SmartOrder để đưa các việc này lên cùng một hệ thống.
 [Chỉ từ các vấn đề ở cột trái sang các giải pháp ở cột phải.]
 
-Slide 03 | Ai sử dụng hệ thống? | 00:45 - 01:05
+Slide 03 | Ai sử dụng hệ thống? | 00:40 - 01:00
 Hệ thống phục vụ bốn nhóm người dùng. Khách chưa đăng nhập có thể xem thực đơn, tra bàn và chọn món qua QR. Khi đăng nhập, khách có thể đặt bàn trước, thanh toán và xem lại hóa đơn. Nhân viên theo dõi đơn và tiếp nhận bàn, còn quản trị viên quản lý thực đơn, bàn ăn và doanh thu.
 
-Slide 04 | Gọi món qua mã QR | 01:05 - 01:20
+Slide 04 | Gọi món qua mã QR | 01:00 - 01:15
 Đây là màn hình khách thấy sau khi quét mã tại bàn. Ví dụ, quét mã ở bàn T01 thì trang tự hiện đúng số bàn. Khách có thể chọn món ngay và đăng nhập khi muốn gửi đơn vào bếp.
 [Chỉ vào nhãn bàn T01 trên ảnh.]
 
-Slide 05 | Gợi ý mâm cơm | 01:20 - 01:35
-Nếu cả bàn chưa biết gọi gì, khách có thể nhập số người, ngân sách và khẩu vị. Trợ lý Gemini sẽ gợi ý một mâm từ các món đang phục vụ. Nếu thấy hợp, khách có thể thêm cả mâm vào giỏ.
+Slide 05 | Gợi ý mâm cơm | 01:15 - 01:30
+Nếu cả bàn chưa biết gọi gì, khách có thể nhập số người, ngân sách và khẩu vị. Trợ lý Gemini sẽ gợi ý một mâm phù hợp từ các món đang phục vụ. Nếu thấy hợp, khách có thể thêm cả mâm vào giỏ.
 [Chỉ vào danh sách gợi ý và nút thêm cả mâm.]
 
-Slide 06 | Thanh toán và hóa đơn | 01:35 - 01:50
+Slide 06 | Thanh toán và hóa đơn | 01:30 - 01:45
 Đây là hóa đơn sau khi thanh toán. Trong bản demo, nhóm em dùng môi trường thử nghiệm của VNPAY. Khách có thể xem lại mã đơn, các món đã gọi và tải bản PDF về.
 [Chỉ vào khung xem trước hóa đơn.]
 
-Slide 07 | Màn hình bếp | 01:50 - 02:05
+Slide 07 | Màn hình bếp | 01:45 - 02:00
 Đây là màn hình điều phối bếp, hay KDS. Khi có đơn mới, màn hình tự cập nhật. Nhân viên nhìn vào đây để biết món nào đang chờ, món nào đang nấu và đơn nào đã lên món.
 [Chỉ vào các cột trạng thái và một thẻ đơn.]
 
-Slide 08 | Mã QR theo từng bàn | 02:05 - 02:20
-Mỗi bàn có một mã QR riêng. Trên màn hình này, quản trị viên có thể tìm bàn theo khu vực, rồi tải mã của từng bàn hoặc in một lượt để dán tại nhà hàng.
+Slide 08 | Mã QR theo từng bàn | 02:00 - 02:15
+Mỗi bàn có một mã QR riêng kích thước mặc định 350 nhân 350. Trên màn hình này, quản trị viên có thể tìm bàn theo khu vực, rồi tải mã của từng bàn hoặc in một lượt để dán tại nhà hàng.
 [Chỉ vào danh sách bàn và nút in tất cả mã QR.]
 
-Slide 09 | Doanh thu và món bán chạy | 02:20 - 02:35
-Còn đây là phần dành cho người quản lý. Có thể lọc theo khoảng ngày và xem doanh thu theo ngày hoặc tháng, cùng số đơn đã hoàn thành và các món bán chạy. Tiếp theo, em sẽ nói qua cách hệ thống được tổ chức.
+Slide 09 | Doanh thu và món bán chạy | 02:15 - 02:30
+Còn đây là phần dành cho người quản lý. Có thể lọc theo khoảng ngày và xem doanh thu theo ngày hoặc tháng, cùng số đơn đã hoàn thành và các món bán chạy. Tiếp theo, em sẽ nói qua kiến trúc và các công nghệ nhóm áp dụng.
 [Chỉ vào biểu đồ doanh thu và danh sách món bán chạy.]
 
-Slide 10 | Kiến trúc hệ thống | 02:35 - 03:10
-Trình duyệt gửi yêu cầu qua API Gateway. Gateway tra Eureka để chuyển yêu cầu tới đúng dịch vụ. Ba dịch vụ lần lượt lo tài khoản, thực đơn và bàn ăn, rồi đặt bàn và xử lý đơn. Redis giúp đọc thực đơn nhanh hơn. RabbitMQ chuyển thông báo thay đổi để màn hình bếp và sơ đồ bàn tự cập nhật.
+Slide 10 | Kiến trúc hệ thống | 02:30 - 03:00
+Trình duyệt gửi yêu cầu qua API Gateway. Gateway tra Eureka để chuyển yêu cầu tới đúng dịch vụ. Ba dịch vụ lần lượt lo tài khoản, thực đơn và bàn ăn, rồi đặt bàn và xử lý đơn. Redis giúp đọc thực đơn nhanh hơn và giới hạn tần suất. RabbitMQ chuyển thông báo thay đổi để màn hình bếp và sơ đồ bàn tự cập nhật.
 [Đi theo sơ đồ từ trình duyệt qua Gateway, ba dịch vụ và các khối hạ tầng.]
 
-Slide 11 | Cơ sở dữ liệu | 03:10 - 03:25
+Slide 11 | Cơ sở dữ liệu | 03:00 - 03:15
 Mỗi dịch vụ có cơ sở dữ liệu riêng. Ví dụ, một đơn chỉ lưu mã món để tham chiếu, đồng thời lưu tên và giá lúc đặt. Nhờ vậy, đổi giá trên thực đơn cũng không làm đổi hóa đơn cũ.
 [Chỉ vào các đường tham chiếu nét đứt và quan hệ giữa đơn với chi tiết món.]
 
-Slide 12 | Đóng gói và triển khai | 03:25 - 03:45
-Nhóm em dùng Docker Compose để chạy chín container, gồm giao diện, các dịch vụ backend và phần hạ tầng. Trình duyệt tải trang web rồi gửi yêu cầu qua Gateway. Nhóm cũng có quy trình GitHub Actions để kiểm tra mã và triển khai lên máy chủ Oracle Cloud.
+Slide 12 | Đóng gói và triển khai | 03:15 - 03:32
+Nhóm em dùng Docker Compose để chạy chín container, gồm giao diện, Gateway, Eureka, ba dịch vụ backend và phần hạ tầng. Trình duyệt tải trang web rồi gửi yêu cầu qua Gateway. Nhóm cũng có quy trình GitHub Actions để kiểm tra mã và triển khai lên máy chủ Oracle Cloud.
 [Chỉ vào giao diện, Gateway và các dịch vụ phía sau.]
 
-Slide 13 | Kết quả và giới hạn | 03:45 - 04:00
-Nhóm đã có kiểm thử tự động cho cả backend lẫn frontend. Hiện hệ thống phục vụ một chi nhánh và chưa được thử ở mức tải lớn. Ứng dụng di động riêng và dự báo nguyên liệu là phần có thể làm tiếp.
-[Chỉ vào mục kết quả và hạn chế trên slide.]
+Slide 13 | Công nghệ Backend, Thời gian thực & Bảo mật | 03:32 - 03:52
+Về mặt kỹ thuật backend, Gateway kết hợp Eureka để định tuyến động, xác thực JWT bằng khóa HMAC chia sẻ tại biên và dùng Resilience4j ngắt mạch khi dịch vụ gặp sự cố. Để cập nhật bếp tức thì mà không mất sự kiện, nhóm áp dụng mẫu Transactional Outbox ghi chung giao dịch DB rồi đẩy qua RabbitMQ và STOMP WebSocket. Ngoài ra, Redis lưu đệm thực đơn đa tầng TTL có fallback về MySQL, bảng khóa giao dịch chống đặt trùng bàn, còn VNPAY kiểm tra chữ ký HMAC-SHA512 trước khi xuất hóa đơn OpenPDF.
+[Chỉ lần lượt qua bốn thẻ công nghệ: Gateway/Resilience4j, Outbox/STOMP, Redis/Khóa bàn và VNPAY/OpenPDF.]
 
-Slide 14 | Phân công | 04:00 - 04:08
-Ba thành viên chia đều công việc. Mỗi bạn phụ trách một phần từ giao diện, backend đến kiểm thử.
+Slide 14 | Công nghệ Frontend, AI, Lưu trữ & DevOps | 03:52 - 04:12
+Ở phía giao diện và tích hợp, hệ thống xây dựng bằng React 19, TypeScript, Tailwind CSS và Zustand, kết hợp STOMP client và qrcode.react. Trợ lý AI dùng Gemini phối hợp bộ quy tắc cân bằng Ngũ Hành dự phòng kèm kiểm soát ngân sách, còn QR bàn sinh bằng Google ZXing và ảnh món lưu trên Cloudinary CDN. Toàn bộ dự án có 33 tệp kiểm thử tự động cho cả backend và frontend, được GitHub Actions kiểm tra và triển khai lên Oracle Cloud VM.
+[Chỉ vào bốn thẻ công nghệ: Frontend SPA, Gemini/ZXing, OAuth2/Cloudinary và Kiểm thử/CI-CD.]
 
-Slide 15 | Chuyển sang demo | 04:08 - 04:15
-Bây giờ nhóm em xin demo theo bốn vai trò. Mời bạn Trịnh Thế Mạnh ạ.
+Slide 15 | Đánh giá và hướng phát triển | 04:12 - 04:22
+Tổng hợp lại, các công nghệ giúp tách bạch dịch vụ, giữ ổn định khi Redis hay API ngoài gián đoạn và tự động hóa kiểm thử. Hiện hệ thống phục vụ một chi nhánh và chưa thử nghiệm ở mức tải lớn. Ứng dụng di động riêng và dự báo nguyên liệu là hướng mở rộng tiếp theo.
+[Chỉ vào bảng đánh giá giá trị công nghệ và mục hạn chế trên slide.]
+
+Slide 16 | Phân công đóng góp | 04:22 - 04:29
+Ba thành viên chia đều 33,3% khối lượng công việc. Mỗi bạn phụ trách trọn vẹn một phần từ giao diện, backend đến các tệp kiểm thử tự động.
+
+Slide 17 | Chuyển sang demo | 04:29 - 04:35
+Bây giờ nhóm em xin demo theo bốn vai trò trên hệ thống thực tế. Mời bạn Trịnh Thế Mạnh ạ.
 [Chuyển sang cửa sổ khách chưa đăng nhập.]
 
 II. DEMO TRỰC TIẾP
 
-1. Khách chưa đăng nhập | Trịnh Thế Mạnh | 04:15 - 05:25
+1. Khách chưa đăng nhập | Trịnh Thế Mạnh | 04:35 - 05:40
 [Mở Thực đơn, lọc một danh mục rồi sang Sơ đồ bàn.]
 Ở đây, khách có thể xem và lọc món, rồi chuyển qua sơ đồ để biết khu vực nào còn bàn trống.
 
@@ -86,27 +94,30 @@ Nếu chưa biết gọi món nào, em có thể nhờ trợ lý gợi ý mâm c
 
 Đó là phần xem và chọn món. Để minh họa đặt bàn trước bằng tài khoản thành viên, em xin mời bạn Sang ạ.
 
-2. Khách thành viên | Nguyễn Hoàng Sang | 05:25 - 06:50
+2. Khách thành viên | Nguyễn Hoàng Sang | 05:40 - 07:00
 [Ở trang Đặt bàn trước, chọn ngày hôm nay và giờ trong 5 phút tới. Chọn bàn trống, đặt bàn kèm một món (giao diện ghi "Thanh toán sau khi dùng bữa") và giữ mã đơn.]
 Em chọn giờ dùng bữa, số lượng khách và một bàn còn chỗ vào giờ đó. Hệ thống kiểm tra lại lịch bàn khi em gửi yêu cầu, chưa thu tiền trước vì khách thanh toán sau khi dùng bữa.
+
 [Để mở sẵn Lịch sử đơn và URL QR của đúng bàn. Chuyển cho nhân viên.]
 Em đã nhận được mã đặt bàn. Bạn Thịnh sẽ dùng mã này để tìm đơn và tiếp nhận khách.
 
-3. Nhân viên | Đinh Phúc Thịnh và Nguyễn Hoàng Sang | 06:50 - 08:00
+3. Nhân viên | Đinh Phúc Thịnh và Nguyễn Hoàng Sang | 07:00 - 08:10
 [Tìm đúng mã đơn trong /staff/orders. Chọn Xác nhận đơn, rồi Xác nhận nhận bàn.]
 Khi khách đến, nhân viên xác nhận nhận bàn trên chính đơn đã đặt. Bàn chuyển sang đang phục vụ.
+
 [Sang mở lại QR của bàn vừa nhận, thêm một món và gửi. Thịnh chỉ món mới trên cùng mã đơn ở KDS.]
 Món gọi thêm xuất hiện trên đơn đang phục vụ. Bếp chuyển đơn sang Đang nấu, rồi Đã phục vụ xong.
+
 [Chuyển hai trạng thái. Sau đó Thịnh bấm thu tiền mặt hoặc bật nút QR VNPAY ngay trên KDS cho khách quét (hoặc Sang mở VNPAY Sandbox ở Lịch sử đơn nếu đã chuẩn bị). Khi chuyển PAID, mở PDF của cùng đơn.]
 Sau khi phục vụ, nhân viên có thể thu tiền mặt hoặc bật mã QR VNPAY tại quầy cho khách quét. Hệ thống tự cập nhật đã thanh toán qua WebSocket và mở hóa đơn PDF, đồng thời giải phóng bàn cho lượt tiếp theo.
 
-4. Quản trị viên | Cả nhóm | 08:00 - 09:30
+4. Quản trị viên | Cả nhóm | 08:10 - 09:35
 [Mạnh mở /admin/menu hoặc /admin/tables. Sang mở /admin/stats, chọn khoảng ngày có hôm nay rồi bấm Xem báo cáo.]
 Quản trị viên cập nhật thực đơn và mã QR theo bàn. Ở phần doanh thu, em chọn khoảng ngày để xem số tiền đã thu, số đơn hoàn thành và món bán chạy.
 [Chỉ vào đơn vừa thanh toán trong số liệu hôm nay. Nếu còn thời gian, chuyển biểu đồ sang Tháng.]
 
-Slide 16 | Kết luận | Đinh Phúc Thịnh | 09:30 - 09:45
-[Quay lại PowerPoint ở slide 16.]
+Slide 18 | Kết luận | Đinh Phúc Thịnh | 09:35 - 09:50
+[Quay lại PowerPoint ở slide 18.]
 Vừa rồi là quy trình từ lúc khách chọn món đến khi nhà hàng xử lý đơn. Nhóm em cảm ơn thầy đã lắng nghe. Nhóm em xin chuyển sang phần hỏi đáp ạ.
 
 III. CHUẨN BỊ TRƯỚC BUỔI BÁO CÁO
@@ -142,7 +153,7 @@ Khi lưu đơn hoặc đổi trạng thái bàn, hệ thống ghi thêm thông b
 [Mở realtime-outbox: OutboxWriter.java, OutboxRelay.java. Phía web: api/useRealtimeData.ts.]
 
 Redis ngừng chạy thì thực đơn có mở được không?
-Có. Redis giữ bản lưu tạm để giảm số lần đọc cơ sở dữ liệu. Khi sửa món, hệ thống xóa bản lưu liên quan để lần đọc sau lấy dữ liệu mới. Nếu Redis tạm gián đoạn, hệ thống đọc từ cơ sở dữ liệu.
+Có. Redis giữ bản lưu tạm để giảm số lần đọc cơ sở dữ liệu (TTL mặc định 10m danh sách, 15m chi tiết, 30m danh mục). Khi sửa món, hệ thống xóa bản lưu liên quan để lần đọc sau lấy dữ liệu mới. Nếu Redis tạm gián đoạn, hệ thống đọc từ cơ sở dữ liệu.
 [Mở catalog-table-service: MenuService.java, RedisCacheConfig.java và ResilientRedisCacheErrorHandler.java.]
 
 Hai người cùng đặt một bàn thì sao?
@@ -154,7 +165,7 @@ Trình duyệt gửi mã món và số lượng. Dịch vụ đặt bàn hỏi d
 [Mở booking-order-service: BookingOrderService.java, CatalogTableClient.java và InternalTokenProvider.java cho lệnh cập nhật bàn nội bộ.]
 
 Các dịch vụ xác thực người dùng thế nào?
-Dịch vụ tài khoản cấp JWT sau khi đăng nhập. Gateway và các dịch vụ kiểm tra chữ ký của token và đọc quyền trong token bằng khóa đã cấu hình. Dịch vụ nhận yêu cầu cũng tự xác minh token. Nhóm tạo tài khoản quản trị bằng cấu hình riêng và khóa các tài khoản còn dùng mật khẩu mẫu cũ.
+Dịch vụ tài khoản cấp JWT sau khi đăng nhập. Gateway và các dịch vụ kiểm tra chữ ký của token và đọc quyền trong token bằng khóa HMAC đã cấu hình. Dịch vụ nhận yêu cầu cũng tự xác minh token. Nhóm tạo tài khoản quản trị bằng cấu hình riêng và khóa các tài khoản còn dùng mật khẩu mẫu cũ.
 [Mở auth-user-service: AuthController.java và JwtService.java. Phía web: store/useAuthStore.ts.]
 
 Cơ sở dữ liệu được tách như thế nào?
@@ -166,6 +177,7 @@ VNPAY, email và hóa đơn được xử lý ở đâu?
 [Mở booking-order-service: BookingOrderService.java, StaffOrderController.java, VnPayService.java, EmailNotificationService.java và PdfInvoiceService.java.]
 
 Tra nhanh khi cần mở mã nguồn
+- Hạ tầng & Real-time: api-gateway/application.yml, JwtAuthenticationGatewayFilter.java, OutboxWriter.java, OutboxRelay.java, RedisCacheConfig.java, useRealtimeData.ts.
 - QR và AI: QrTableOrderPage.tsx, AiFoodAssistantModal.tsx, AiRecommendationService.java.
 - Đặt bàn, thanh toán và hóa đơn: BookingAndOrderPage.tsx, StaffVnPayQrModal.tsx, paymentDisplay.ts, VnPayReturnPage.tsx, MyOrdersHistoryPage.tsx, PaymentController.java.
 - Bếp và bàn: StaffOrderKitchenPage.tsx, StaffTableManagementPage.tsx, StaffOrderController.java, StaffTableController.java.

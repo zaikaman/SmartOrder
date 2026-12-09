@@ -6,6 +6,7 @@ import { Clock, MapPin, CheckCircle, Clock4, AlertCircle, RefreshCw, Utensils, C
 import { InvoicePreviewModal } from '../../components/common/InvoicePreviewModal';
 import { RESTAURANT_TIME_ZONE } from '../../utils/reservationTime';
 import { getPaidMethodLabel, isVnPaySessionActive } from '../../utils/paymentDisplay';
+import { isDiningOrder } from '../../utils/tableOrdering';
 
 export const MyOrdersHistoryPage: React.FC = () => {
   const location = useLocation();
@@ -54,12 +55,14 @@ export const MyOrdersHistoryPage: React.FC = () => {
     fetchOrders();
   }, []);
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
+  const getStatusBadge = (order: ReservationOrder) => {
+    switch (order.status) {
       case 'PENDING':
         return <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-bold">Chờ xác nhận</span>;
       case 'CONFIRMED':
-        return <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold">Đã xác nhận</span>;
+        return <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold">
+          {order.checkedInAt ? 'Đã nhận bàn' : 'Đã xác nhận'}
+        </span>;
       case 'PREPARING':
         return <span className="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-xs font-bold">Đang nấu</span>;
       case 'SERVED':
@@ -69,7 +72,7 @@ export const MyOrdersHistoryPage: React.FC = () => {
       case 'CANCELLED':
         return <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-bold">Đã hủy</span>;
       default:
-        return <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-bold">{status}</span>;
+        return <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-bold">{order.status}</span>;
     }
   };
 
@@ -155,6 +158,8 @@ export const MyOrdersHistoryPage: React.FC = () => {
         <div className="space-y-6">
           {orders.map((order) => {
             const isWaitingVnPay = isVnPaySessionActive(order);
+            const canOpenMenu = order.paymentStatus !== 'PAID' && !isWaitingVnPay
+              && (order.status === 'PENDING' || order.status === 'CONFIRMED' || isDiningOrder(order));
             const formattedDate = new Date(order.reservationTime).toLocaleString('vi-VN', {
               timeZone: RESTAURANT_TIME_ZONE,
               hour: '2-digit',
@@ -176,7 +181,7 @@ export const MyOrdersHistoryPage: React.FC = () => {
                       <span className="font-mono text-base font-extrabold text-[#8B1E0F]">
                         #{order.orderCode}
                       </span>
-                      {getStatusBadge(order.status)}
+                      {getStatusBadge(order)}
                       {getPaymentStatusBadge(order, isWaitingVnPay)}
                     </div>
                     <p className="text-xs text-[#9c8675]">
@@ -252,12 +257,23 @@ export const MyOrdersHistoryPage: React.FC = () => {
                             : 'Đã phục vụ, chờ thanh toán (Tiền mặt hoặc VNPAY)'
                           : order.status === 'CANCELLED'
                             ? 'Đơn đã hủy'
-                            : 'Thanh toán sau khi dùng bữa'}
+                            : order.status === 'CONFIRMED' && !order.checkedInAt
+                              ? 'Khi đến nhà hàng, hãy nhờ nhân viên xác nhận nhận bàn để gửi món.'
+                              : 'Thanh toán sau khi dùng bữa'}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canOpenMenu && (
+                      <Link
+                        to={`/my-orders/${order.id}/menu`}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#6d492f] bg-[#6d492f]/10 hover:bg-[#6d492f]/20 rounded-xl transition"
+                      >
+                        <Utensils className="w-3.5 h-3.5" />
+                        {isDiningOrder(order) ? 'Gọi món tại bàn' : 'Xem thực đơn bàn'}
+                      </Link>
+                    )}
                     {/* Nút Xem / Tải Hóa Đơn PDF */}
                     {order.paymentStatus === 'PAID' && (
                       <button

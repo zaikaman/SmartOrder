@@ -56,6 +56,14 @@ export default function App() {
               }
             />
             <Route
+              path="/my-orders/:orderId/menu"
+              element={
+                <RoleGuard allowedRoles={['CUSTOMER', 'STAFF', 'ADMIN']}>
+                  <QrTableOrderPage />
+                </RoleGuard>
+              }
+            />
+            <Route
               path="/payment/vnpay-return"
               element={<VnPayReturnPage />}
             />

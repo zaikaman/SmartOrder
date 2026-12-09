@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCartStore } from '../../store/useCartStore';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -11,6 +11,8 @@ interface CartDrawerProps {
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
+  const { pathname, search, hash } = useLocation();
+  const isTableMenu = Boolean(matchPath('/table/:tableNumber', pathname) || matchPath('/my-orders/:orderId/menu', pathname));
   const { items, updateQuantity, removeItem, clearCart, getTotalAmount, tableNumber } = useCartStore();
   const total = getTotalAmount();
 
@@ -36,9 +38,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const handleProceedToBooking = () => {
+  const handleProceed = () => {
     onClose();
-    navigate('/booking');
+    if (isTableMenu) {
+      navigate({ pathname, search, hash }, { replace: true, state: { reviewTableOrder: true } });
+    } else {
+      navigate('/booking');
+    }
   };
 
   const drawerContent = (
@@ -177,10 +183,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose }) => {
                   Xóa giỏ
                 </button>
                 <button
-                  onClick={handleProceedToBooking}
+                  onClick={handleProceed}
                   className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-white font-bold text-sm bg-[#8B1E0F] hover:bg-[#70180B] active:scale-[0.99] transition shadow-md shadow-[#8B1E0F]/20"
                 >
-                  <span>Tiến Hành Đặt Bàn</span>
+                  <span>{isTableMenu ? 'Kiểm tra và gửi món' : 'Tiến Hành Đặt Bàn'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { isAxiosError } from 'axios';
+import { Link } from 'react-router-dom';
 import { 
   LayoutGrid, 
   RotateCw, 
@@ -19,6 +20,7 @@ import { StaffSidebar } from '../../components/layout/StaffSidebar';
 import { RealtimeStatus } from '../../components/common/RealtimeStatus';
 import { useAuthStore } from '../../store/useAuthStore';
 import { getRestaurantDate, RESTAURANT_TIME_ZONE } from '../../utils/reservationTime';
+import { getTableCheckInOrders, isCurrentReservation, isDiningOrder } from '../../utils/tableOrdering';
 
 const loadFloorPlan = async (signal: AbortSignal) => {
   const config = { signal, timeout: 8_000 };
@@ -48,6 +50,42 @@ export const StaffTableManagementPage: React.FC = () => {
   const selectedTable = tables?.find((table) => table.id === selectedTableId);
   const loadError = isAxiosError<{ message?: string }>(error) && error.response?.data?.message;
 
+  const getTableService = (tableId: number) => {
+    const tableOrders = orders?.filter((order) => order.tableId === tableId) ?? [];
+    const now = Date.now();
+    const diningOrder = tableOrders.find(isDiningOrder);
+    const checkInOrders = diningOrder ? [] : getTableCheckInOrders(tableOrders, tableId, now);
+    const currentReservation = tableOrders.find((order) => isCurrentReservation(order, now));
+    const upcomingReservation = tableOrders
+      .filter((order) => (order.status === 'PENDING' || order.status === 'CONFIRMED')
+        && Date.parse(order.reservationTime) > now)
+      .sort((first, second) => Date.parse(first.reservationTime) - Date.parse(second.reservationTime))[0];
+    return {
+      activeOrder: diningOrder ?? currentReservation ?? upcomingReservation ?? checkInOrders[0],
+      checkInOrders,
+      canChangeStatus: Boolean(orders) && !diningOrder,
+      canMarkOccupied: Boolean(orders) && !diningOrder && !currentReservation,
+      waitingForConfirmation: !diningOrder && currentReservation?.status === 'PENDING',
+    };
+  };
+  const selectedService = selectedTable && getTableService(selectedTable.id);
+
+  const handleCheckIn = async (order: ReservationOrder) => {
+    setUpdatingTableId(order.tableId);
+    setSuccessMessage(null);
+    try {
+      await bookingApi.post(`/staff/orders/${order.id}/check-in`);
+      await refresh();
+      setSelectedTableId((current) => current === order.tableId ? null : current);
+      setSuccessMessage(`Đã nhận bàn cho đơn ${order.orderCode}. Khách có thể gọi món từ Lịch sử đặt bàn hoặc mã QR.`);
+    } catch (err) {
+      const message = isAxiosError<{ message?: string }>(err) && err.response?.data?.message;
+      alert(message || 'Không thể xác nhận nhận bàn. Vui lòng thử lại.');
+    } finally {
+      setUpdatingTableId(null);
+    }
+  };
+
   // Cập nhật trạng thái bàn
   const handleUpdateTableStatus = async (tableId: number, newStatus: TableStatus) => {
     setUpdatingTableId(tableId);
@@ -58,7 +96,7 @@ export const StaffTableManagementPage: React.FC = () => {
       });
 
       await refresh();
-      setSuccessMessage(`Đã cập nhật trạng thái bàn sang ${newStatus}`);
+      setSuccessMessage(`Đã cập nhật trạng thái bàn sang “${getStatusColor(newStatus).label}”.`);
     } catch (err: any) {
       console.error('Lỗi khi cập nhật trạng thái bàn:', err);
       alert(err.response?.data?.message || 'Lỗi khi cập nhật trạng thái bàn ăn.');
@@ -94,37 +132,6 @@ export const StaffTableManagementPage: React.FC = () => {
     const reserved = tables.filter((t) => t.status === 'RESERVED').length;
     return { total, available, occupied, reserved };
   }, [tables]);
-
-  // Lấy đơn hoạt động thực tế gần nhất của bàn nếu có
-  const getActiveOrderByTable = (tableId: number, tableNumber: string) => {
-    if (!Array.isArray(orders)) return undefined;
-    const tableOrders = orders.filter(
-      (o) =>
-        (o.tableId === tableId || o.tableNumber === tableNumber) &&
-        o.status !== 'COMPLETED' &&
-        o.status !== 'CANCELLED'
-    );
-
-    if (tableOrders.length === 0) return undefined;
-
-    // Ưu tiên 1: Đơn đang phục vụ tại chỗ (CONFIRMED, PREPARING, SERVED)
-    const diningOrder = tableOrders.find(
-      (o) => o.status === 'CONFIRMED' || o.status === 'PREPARING' || o.status === 'SERVED'
-    );
-    if (diningOrder) return diningOrder;
-
-    // Ưu tiên 2: Đơn PENDING đặt bàn trong hôm nay (bỏ qua đơn PENDING quá hạn > 6 tiếng)
-    const now = new Date().getTime();
-    const activePending = tableOrders.find((o) => {
-      if (o.status !== 'PENDING') return false;
-      const resTime = new Date(o.reservationTime).getTime();
-      const diffHours = (now - resTime) / (1000 * 60 * 60);
-      return diffHours < 6;
-    });
-
-    return activePending;
-  };
-
 
   const getStatusColor = (status: TableStatus) => {
     switch (status) {
@@ -326,7 +333,7 @@ export const StaffTableManagementPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {filteredTables.map((table) => {
               const color = getStatusColor(table.status);
-              const activeOrder = getActiveOrderByTable(table.id, table.tableNumber);
+              const { activeOrder, checkInOrders, canChangeStatus, canMarkOccupied } = getTableService(table.id);
               const reservationTime = activeOrder ? new Date(activeOrder.reservationTime) : null;
               const isUpdating = updatingTableId === table.id;
 
@@ -396,7 +403,7 @@ export const StaffTableManagementPage: React.FC = () => {
                   </div>
 
                   {/* Thanh nút thao tác nhanh đổi trạng thái */}
-                  <div className="mt-4 pt-3 border-t border-black/5 flex items-center justify-between gap-1.5">
+                  {canChangeStatus && <div className="mt-4 pt-3 border-t border-black/5 flex items-center justify-between gap-1.5">
                     <span className="text-[10px] font-bold text-[#8c6d60] uppercase">
                       Đổi nhanh:
                     </span>
@@ -412,13 +419,23 @@ export const StaffTableManagementPage: React.FC = () => {
                           Trống
                         </button>
                       )}
-                      {table.status !== 'OCCUPIED' && (
+                      {checkInOrders.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() => setSelectedTableId(table.id)}
+                          className="px-2 py-1 text-[10px] font-bold bg-[#6d492f] hover:bg-[#533722] text-white rounded-lg transition"
+                        >
+                          Nhận bàn
+                        </button>
+                      )}
+                      {canMarkOccupied && table.status !== 'OCCUPIED' && (
                         <button
                           type="button"
                           disabled={isUpdating}
                           onClick={() => handleUpdateTableStatus(table.id, 'OCCUPIED')}
                           className="px-2 py-1 text-[10px] font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition shadow-xs"
-                          title="Xác nhận khách đang ngồi"
+                          title="Đánh dấu có khách chưa có đơn trên hệ thống"
                         >
                           Có khách
                         </button>
@@ -435,7 +452,7 @@ export const StaffTableManagementPage: React.FC = () => {
                         </button>
                       )}
                     </div>
-                  </div>
+                  </div>}
                 </div>
               );
             })}
@@ -443,7 +460,7 @@ export const StaffTableManagementPage: React.FC = () => {
         )}
 
         {/* Modal chi tiết bàn khi nhân viên bấm chọn */}
-        {selectedTable && typeof document !== 'undefined' && createPortal(
+        {selectedTable && selectedService && typeof document !== 'undefined' && createPortal(
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true">
             <div 
               className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-fadeIn" 
@@ -488,7 +505,7 @@ export const StaffTableManagementPage: React.FC = () => {
 
                 {/* Kiểm tra đơn gắn với bàn */}
                 {(() => {
-                  const act = getActiveOrderByTable(selectedTable.id, selectedTable.tableNumber);
+                  const act = selectedService.activeOrder;
                   if (act) {
                     return (
                       <div className="pt-2 border-t border-[#e8dbce] text-xs space-y-1">
@@ -510,8 +527,42 @@ export const StaffTableManagementPage: React.FC = () => {
                 })()}
               </div>
 
+              {selectedService.checkInOrders.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-[#462c1a]">Nhận bàn theo đơn đặt</h4>
+                  <ul className="space-y-2 max-h-48 overflow-y-auto">
+                    {selectedService.checkInOrders.map((order) => (
+                      <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e8dbce] p-2.5 text-xs">
+                        <div>
+                          <p className="font-semibold">{order.customerName} · #{order.orderCode}</p>
+                          <p className="text-[#7d6756]">
+                            {new Date(order.reservationTime).toLocaleString('vi-VN', {
+                              timeZone: RESTAURANT_TIME_ZONE, dateStyle: 'short', timeStyle: 'short',
+                            })} · {order.partySize} khách
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={updatingTableId === selectedTable.id}
+                          onClick={() => handleCheckIn(order)}
+                          className="rounded-lg bg-[#6d492f] px-2.5 py-1.5 font-bold text-white hover:bg-[#533722] disabled:opacity-50"
+                        >
+                          Xác nhận nhận bàn
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {selectedService.waitingForConfirmation && (
+                <p className="text-xs text-[#7d6756]">
+                  Khách có đơn chờ xác nhận. <Link to="/staff/orders" className="font-bold underline">Mở quản lý đơn</Link>
+                </p>
+              )}
+              {!orders && <p className="text-xs text-rose-700">Chưa tải được đơn đặt bàn. Vui lòng làm mới sơ đồ.</p>}
+
               {/* Tùy chọn chuyển đổi trạng thái */}
-              <div className="space-y-2">
+              {selectedService.canChangeStatus && <div className="space-y-2">
                 <p className="text-xs font-bold text-[#462c1a]">Thiết lập trạng thái bàn:</p>
                 <div className="grid grid-cols-3 gap-2">
                   <button
@@ -527,10 +578,11 @@ export const StaffTableManagementPage: React.FC = () => {
                     Bàn Trống
                   </button>
 
-                  <button
+                  {selectedService.canMarkOccupied && <button
                     type="button"
                     disabled={updatingTableId === selectedTable.id || selectedTable.status === 'OCCUPIED'}
                     onClick={() => handleUpdateTableStatus(selectedTable.id, 'OCCUPIED')}
+                    title="Đánh dấu có khách chưa có đơn trên hệ thống"
                     className={`py-2 px-3 rounded-xl text-xs font-bold transition border ${
                       selectedTable.status === 'OCCUPIED'
                         ? 'bg-rose-600 text-white border-rose-600'
@@ -538,7 +590,7 @@ export const StaffTableManagementPage: React.FC = () => {
                     }`}
                   >
                     Đang Có Khách
-                  </button>
+                  </button>}
 
                   <button
                     type="button"
@@ -553,7 +605,7 @@ export const StaffTableManagementPage: React.FC = () => {
                     Đã Đặt Trước
                   </button>
                 </div>
-              </div>
+              </div>}
 
               {/* Nút đóng */}
               <div className="pt-2">

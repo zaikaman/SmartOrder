@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   UtensilsCrossed, 
   ShoppingBag, 
@@ -20,10 +20,13 @@ import { catalogApi, bookingApi, getOrderRequestError } from '../../api/client';
 import { DiningTable, MenuItem, ReservationOrder, CreateOrderRequest } from '../../types';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuthStore } from '../../store/useAuthStore';
+import { getTableOrderTarget } from '../../utils/tableOrdering';
 
 export const QrTableOrderPage: React.FC = () => {
   const navigate = useNavigate();
-  const { tableNumber } = useParams<{ tableNumber: string }>();
+  const location = useLocation();
+  const { tableNumber, orderId } = useParams();
+  const orderPath = orderId ? `/orders/${encodeURIComponent(orderId)}` : null;
   const { isAuthenticated, user } = useAuthStore();
 
   const [table, setTable] = useState<DiningTable | null>(null);
@@ -33,6 +36,7 @@ export const QrTableOrderPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState<boolean>(false);
+  const [reservationCode, setReservationCode] = useState<string>();
 
   // Sticky & Pagination states
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -58,37 +62,49 @@ export const QrTableOrderPage: React.FC = () => {
   } = useCartStore();
 
   useEffect(() => {
+    const controller = new AbortController();
+    const config = { signal: controller.signal };
     const fetchTableAndMenu = async () => {
       setLoading(true);
       setError(null);
+      setOrderError(null);
+      setOrderSuccessData(null);
+      setIsOrderModalOpen(false);
       try {
-        if (!tableNumber) return;
-
-        // 1. Fetch table details
-        const tableRes = await catalogApi.get<DiningTable>(`/tables/number/${tableNumber}`);
+        // Đơn đã đặt giữ ID bàn ngay cả khi tên hoặc số bàn thay đổi.
+        const order = orderPath ? (await bookingApi.get<ReservationOrder>(orderPath, config)).data : null;
+        const tablePath = order ? `/tables/${order.tableId}` : `/tables/number/${encodeURIComponent(tableNumber ?? '')}`;
+        const [tableRes, menuRes, catRes] = await Promise.all([
+          catalogApi.get<DiningTable>(tablePath, config),
+          catalogApi.get<MenuItem[]>('/menu', config),
+          catalogApi.get<string[]>('/menu/categories', config),
+        ]);
+        if (controller.signal.aborted) return;
         setTable(tableRes.data);
+        setReservationCode(order?.orderCode);
         setCartTable(tableRes.data.id, tableRes.data.tableNumber);
-        if (tableRes.data.capacity) {
-          setPartySize(tableRes.data.capacity);
-        }
-
-        // 2. Fetch all menu items
-        const menuRes = await catalogApi.get<MenuItem[]>('/menu');
+        setPartySize(tableRes.data.capacity);
         setMenuItems(menuRes.data);
-
-        // 3. Fetch categories
-        const catRes = await catalogApi.get<string[]>('/menu/categories');
         setCategories(catRes.data);
-      } catch (err: any) {
-        console.error('Không tìm thấy thông tin bàn ăn', err);
-        setError('Không tìm thấy bàn ăn này hoặc bàn chưa được kích hoạt trên hệ thống.');
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error('Không thể tải thực đơn bàn ăn', err);
+        setError(orderPath ? 'Không thể mở thực đơn của đơn đặt bàn này. Vui lòng kiểm tra lịch sử đặt bàn.'
+          : 'Không thể tải thực đơn của bàn này. Vui lòng thử lại hoặc quét lại mã QR.');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchTableAndMenu();
-  }, [tableNumber, setCartTable]);
+    return () => controller.abort();
+  }, [tableNumber, orderPath, setCartTable]);
+
+  useEffect(() => {
+    if (!location.state?.reviewTableOrder || loading) return;
+    setIsOrderModalOpen(true);
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+  }, [loading, location, navigate]);
 
   // Measure dynamic header height so sticky bar sits flush underneath
   useEffect(() => {
@@ -114,6 +130,21 @@ export const QrTableOrderPage: React.FC = () => {
       setSubmittingOrder(true);
       setOrderError(null);
 
+      const orders = orderPath
+        ? [(await bookingApi.get<ReservationOrder>(orderPath)).data]
+        : (await bookingApi.get<ReservationOrder[]>('/orders/my')).data;
+      const target = getTableOrderTarget(orders, table.id, orderId ?? null);
+      if (target.kind === 'blocked') {
+        setOrderError(target.message);
+        return;
+      }
+
+      const note = generalNote.trim() || undefined;
+      const items = cartItems.map((item) => ({
+        menuItemId: item.menuItem.id,
+        quantity: item.quantity,
+        note: item.note,
+      }));
       const orderPayload: CreateOrderRequest = {
         tableId: table.id,
         reservationTime: new Date().toISOString(),
@@ -121,31 +152,15 @@ export const QrTableOrderPage: React.FC = () => {
         customerName: user?.fullName || `Khách tại bàn ${table.tableNumber}`,
         customerEmail: user?.email || '',
         customerPhone: user?.phone || 'Chưa cung cấp',
-        note: generalNote.trim() || undefined,
-        items: cartItems.map((i) => ({
-          menuItemId: i.menuItem.id,
-          quantity: i.quantity,
-          note: i.note,
-        })),
+        note,
+        items,
       };
 
-      const { data: orders } = await bookingApi.get<ReservationOrder[]>('/orders/my');
-      const activeOrder = orders.find((order) => order.tableId === table.id
-        && order.paymentStatus !== 'PAID'
-        && ((order.status === 'CONFIRMED' && order.checkedInAt)
-          || order.status === 'PREPARING' || order.status === 'SERVED'));
-      const pendingCheckIn = orders.some((order) => order.tableId === table.id
-        && (order.status === 'CONFIRMED' || order.status === 'PENDING')
-        && Math.abs(Date.now() - Date.parse(order.reservationTime)) <= 2 * 60 * 60_000);
-      if (!activeOrder && pendingCheckIn) {
-        setOrderError('Vui lòng nhờ nhân viên xác nhận nhận bàn trước khi gọi thêm món.');
-        return;
-      }
-      const res = activeOrder
-        ? await bookingApi.post<ReservationOrder>(`/orders/${activeOrder.id}/items`, {
-            items: orderPayload.items?.map((item) => ({
+      const res = target.kind === 'append'
+        ? await bookingApi.post<ReservationOrder>(`/orders/${target.order.id}/items`, {
+            items: items.map((item) => ({
               ...item,
-              note: [item.note, orderPayload.note].filter(Boolean).join(' · ') || undefined,
+              note: [item.note, note].filter(Boolean).join(' · ') || undefined,
             })),
           })
         : await bookingApi.post<ReservationOrder>('/orders', orderPayload);
@@ -210,17 +225,17 @@ export const QrTableOrderPage: React.FC = () => {
       <div className="min-h-screen bg-[#faf7f2] flex items-center justify-center p-4">
         <div className="bg-white p-8 rounded-2xl border border-[#e8dbce] max-w-md w-full text-center space-y-4 shadow-md">
           <AlertCircle className="w-12 h-12 text-[#b84a28] mx-auto" />
-          <h2 className="font-serif text-2xl font-bold text-[#462c1a]">Bàn ăn không tồn tại</h2>
+          <h2 className="font-serif text-2xl font-bold text-[#462c1a]">Không thể mở thực đơn bàn</h2>
           <p className="text-sm text-[#7d6756] leading-relaxed">
             {error || 'Mã bàn trong đường dẫn không hợp lệ. Vui lòng quét lại mã QR tại bàn.'}
           </p>
           <div className="pt-2">
             <Link
-              to="/tables"
+              to={orderId ? '/my-orders' : '/tables'}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6d492f] text-white text-xs font-bold hover:bg-[#533722] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              Xem sơ đồ bàn
+              {orderId ? 'Quay về lịch sử đặt bàn' : 'Xem sơ đồ bàn'}
             </Link>
           </div>
         </div>
@@ -235,9 +250,6 @@ export const QrTableOrderPage: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="bg-[#b84a28] text-white text-xs font-bold px-2.5 py-0.5 rounded uppercase tracking-wider">
-                Quét QR Trực Tiếp Tại Bàn
-              </span>
               <span className="text-xs text-[#d7bda0]">Nhà hàng Cơm Niêu Bếp Việt</span>
             </div>
             <h1 className="font-serif text-3xl font-bold tracking-tight text-white flex items-center gap-3">
@@ -269,7 +281,7 @@ export const QrTableOrderPage: React.FC = () => {
                 {table.status === 'AVAILABLE'
                   ? 'Bàn trống (Gọi món tại chỗ)'
                   : table.status === 'OCCUPIED'
-                  ? 'Đang phục vụ (Gọi thêm món)'
+                  ? 'Đang có khách'
                   : 'Đã có khách đặt trước'}
               </span>
             </div>
@@ -497,10 +509,10 @@ export const QrTableOrderPage: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <h3 className="font-serif text-2xl font-bold text-[#462c1a]">
-                    Đã Gửi Order Vào Bếp Thành Công!
+                    Đã gửi món thành công
                   </h3>
                   <p className="text-xs text-[#7d6756] max-w-sm mx-auto">
-                    Hệ thống Bếp Việt đã tiếp nhận thực đơn của quý khách tại Bàn {table.tableNumber}. Các đầu bếp đang bắt đầu chuẩn bị món ăn nóng hổi.
+                    Các món đã được ghi vào đơn của bạn tại bàn {table.tableNumber}.
                   </p>
                 </div>
 
@@ -519,7 +531,10 @@ export const QrTableOrderPage: React.FC = () => {
                   </div>
                   <div className="flex justify-between pt-1">
                     <span className="text-[#7d6756]">Trạng thái bếp:</span>
-                    <span className="font-semibold text-[#2d5a27]">Chờ chuẩn bị (PENDING)</span>
+                    <span className="font-semibold text-[#2d5a27]">
+                      {orderSuccessData.status === 'PREPARING' ? 'Đang chuẩn bị'
+                        : orderSuccessData.status === 'CONFIRMED' ? 'Chờ bếp bắt đầu' : 'Chờ xác nhận đơn'}
+                    </span>
                   </div>
                 </div>
 
@@ -556,7 +571,8 @@ export const QrTableOrderPage: React.FC = () => {
                       Danh Sách Món Ăn - Bàn {table.tableNumber}
                     </h3>
                     <p className="text-xs text-[#d7bda0]">
-                      Kiểm tra lại số lượng và ghi chú trước khi gửi vào bếp
+                      {reservationCode ? `Món sẽ được ghi vào đơn #${reservationCode}.`
+                        : 'Kiểm tra lại số lượng và ghi chú trước khi gửi vào bếp.'}
                     </p>
                   </div>
                   <button
@@ -620,8 +636,8 @@ export const QrTableOrderPage: React.FC = () => {
 
                   {/* General Order Settings */}
                   <div className="pt-3 space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
+                    <div className={`grid gap-3 ${orderId ? '' : 'grid-cols-2'}`}>
+                      {!orderId && <div>
                         <label className="block text-[11px] font-bold text-[#462c1a] uppercase mb-1">
                           Số lượng người ngồi
                         </label>
@@ -633,7 +649,7 @@ export const QrTableOrderPage: React.FC = () => {
                           onChange={(e) => setPartySize(parseInt(e.target.value) || 1)}
                           className="w-full text-xs p-2 rounded-lg bg-white border border-[#d7bda0] text-[#462c1a]"
                         />
-                      </div>
+                      </div>}
                       <div>
                         <label className="block text-[11px] font-bold text-[#462c1a] uppercase mb-1">
                           Ghi chú toàn bàn
@@ -649,7 +665,7 @@ export const QrTableOrderPage: React.FC = () => {
                     </div>
 
                     {orderError && (
-                      <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
+                      <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
                         <AlertCircle className="w-4 h-4 flex-shrink-0" />
                         <span>{orderError}</span>
                       </div>
@@ -700,7 +716,7 @@ export const QrTableOrderPage: React.FC = () => {
                         </button>
                         <Link
                           to="/login"
-                          state={{ returnUrl: `/table/${table.tableNumber}` }}
+                          state={{ returnUrl: location.pathname + location.search }}
                           className="flex-1 py-2.5 rounded-xl bg-[#b84a28] hover:bg-[#a13e20] text-white text-xs font-bold text-center shadow transition-colors flex items-center justify-center gap-1.5"
                         >
                           <span>Đăng nhập để gửi order</span>

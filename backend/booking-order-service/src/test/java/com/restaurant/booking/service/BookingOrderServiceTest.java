@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -56,6 +57,46 @@ class BookingOrderServiceTest {
     @BeforeEach
     void setUp() {
         testTime = Instant.now().plus(1, ChronoUnit.DAYS);
+    }
+
+    @Test
+    @DisplayName("Chủ đơn chỉ thêm được món vào chính đơn đã nhận bàn, kể cả khi bàn đã được đánh dấu có khách")
+    void testAppendToExistingReservationAfterStaffCheckIn() {
+        long orderId = 25L;
+        long tableId = 2L;
+        long userId = 1L;
+        ReservationOrder order = ReservationOrder.builder()
+                .id(orderId)
+                .tableId(tableId)
+                .userId(userId)
+                .reservationTime(Instant.now().minus(3, ChronoUnit.HOURS))
+                .status(OrderStatus.CONFIRMED)
+                .paymentStatus(PaymentStatus.UNPAID)
+                .totalAmount(BigDecimal.ZERO)
+                .build();
+        var items = List.of(CreateOrderItemRequest.builder().menuItemId(10L).quantity(2).build());
+        when(orderRepository.findForUpdate(orderId)).thenReturn(Optional.of(order));
+        assertThrows(IllegalStateException.class,
+                () -> bookingOrderService.appendItems(orderId, userId, false, items));
+
+        when(catalogTableClient.updateTableStatus(tableId, "OCCUPIED")).thenReturn(true);
+        assertNotNull(bookingOrderService.checkIn(orderId).getCheckedInAt());
+        assertThrows(AccessDeniedException.class,
+                () -> bookingOrderService.appendItems(orderId, 9L, false, items));
+        assertTrue(order.getItems().isEmpty());
+
+        when(catalogTableClient.getMenuItem(10L)).thenReturn(CatalogTableClient.MenuItemInfo.builder()
+                .name("Cơm niêu cá kho tộ")
+                .price(BigDecimal.valueOf(120000))
+                .status("AVAILABLE")
+                .build());
+        OrderDto result = bookingOrderService.appendItems(orderId, userId, false, items);
+
+        assertEquals(orderId, result.getId());
+        assertEquals(OrderStatus.CONFIRMED, result.getStatus());
+        assertEquals(BigDecimal.valueOf(240000), result.getTotalAmount());
+        assertEquals(2, result.getItems().get(0).getQuantity());
+        verify(orderRepository, never()).save(any());
     }
 
     @Test
